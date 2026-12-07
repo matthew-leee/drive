@@ -6,6 +6,5 @@
     "composite": true
   },
   "include": ["src/**/*.ts", "src/**/*.json"],
-  "exclude": ["src/**/*.test.ts", "src/__tests__/**"],
-  "references": [{ "path": "../../contracts/tsconfig.json" }]
+  "exclude": ["src/**/*.test.ts", "src/__tests__/**"]
 }

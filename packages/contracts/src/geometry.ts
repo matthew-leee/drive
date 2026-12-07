@@ -41,6 +41,13 @@ export interface Pose3D {
   readonly yawRad: number;
 }
 
+export interface SpawnPose {
+  /** Ground-plane reference position (y = tire contact surface elevation). */
+  readonly position: Vec3;
+  /** Heading angle around +Y axis in radians (0 faces -Z). */
+  readonly yawRad: number;
+}
+
 /**
  * 2D Oriented Bounding Box on the XZ ground plane used by deterministic
  * analytic geometry evaluators (bays, 1m LGV box, kerbs, yellow boxes, zebras).

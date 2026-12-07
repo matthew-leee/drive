@@ -4,21 +4,23 @@ import {
   TELEMETRY_BUFFER_FLOAT_COUNT,
   type PhysicsWorkerRequest,
   type PhysicsWorkerResponse,
+  type SpawnPose,
   type VehicleArchetypeId,
 } from '@hk-drive/contracts';
-import { BootPhysicsSimulation, FIXED_PHYSICS_HZ, FIXED_TIMESTEP_SEC } from '../physics/bootSimulation.js';
+import { FIXED_PHYSICS_HZ, FIXED_TIMESTEP_SEC, VehicleSimulation } from '@hk-drive/sim-core';
 
 const workerScope = self as unknown as DedicatedWorkerGlobalScope;
 
 const MAX_STEPS_PER_TICK = 4;
 const MAX_FRAME_DELTA_SEC = FIXED_TIMESTEP_SEC * MAX_STEPS_PER_TICK;
 
-let sim: BootPhysicsSimulation | null = null;
+let sim: VehicleSimulation | null = null;
 let timerId: ReturnType<typeof setInterval> | null = null;
 let lastLoopMs = 0;
 let accumulatorSec = 0;
 let initGeneration = 0;
 let pendingVehicleSpecId: VehicleArchetypeId | null = null;
+let pendingSpawn: SpawnPose | undefined;
 let latestControl: Extract<PhysicsWorkerRequest, { readonly type: 'control' }>['frame'] | null =
   null;
 
@@ -51,47 +53,61 @@ function startLoop(): void {
     lastLoopMs = nowMs;
     accumulatorSec += dtSec;
 
-    let stepped = false;
     let steps = 0;
-    const buffer = new Float32Array(TELEMETRY_BUFFER_FLOAT_COUNT);
     while (accumulatorSec >= FIXED_TIMESTEP_SEC && steps < MAX_STEPS_PER_TICK) {
-      sim.stepToBuffer(buffer);
+      const buffer = new Float32Array(TELEMETRY_BUFFER_FLOAT_COUNT);
+      const { detail } = sim.stepToBuffer(buffer);
       accumulatorSec -= FIXED_TIMESTEP_SEC;
       steps += 1;
-      stepped = true;
-    }
 
-    if (stepped) {
+      // Emit every 60 Hz tick zero-copy so DRV-009 rule evaluators never miss a tick
       postResponse(
         {
           type: 'telemetry',
-          timestampMs: nowMs,
+          timestampMs: detail.telemetry.timestampMs,
           buffer,
+          gear: detail.telemetry.gear,
+          wheelSpinRad: detail.wheelSpinRad,
+          frontWheelSteerRad: detail.frontWheelSteerRad,
         },
         [buffer.buffer],
       );
+
+      if (detail.hapticCommand) {
+        postResponse({
+          type: 'haptic',
+          command: detail.hapticCommand,
+        });
+      }
     }
   }, pollMs);
 }
 
-async function handleInit(vehicleSpecId: VehicleArchetypeId): Promise<void> {
+async function handleInit(
+  vehicleSpecId: VehicleArchetypeId,
+  spawn?: SpawnPose,
+): Promise<void> {
   const gen = ++initGeneration;
   pendingVehicleSpecId = vehicleSpecId;
+  pendingSpawn = spawn;
   try {
     stopLoop();
     if (sim) {
       sim.dispose();
       sim = null;
     }
-    const created = await BootPhysicsSimulation.create(vehicleSpecId);
+    const created = await VehicleSimulation.create(
+      vehicleSpecId,
+      spawn ? { spawn } : undefined,
+    );
     if (gen !== initGeneration) {
       created.dispose();
       return;
     }
     sim = created;
     const effectiveSpecId = pendingVehicleSpecId ?? vehicleSpecId;
-    if (effectiveSpecId !== vehicleSpecId) {
-      sim.setVehicle(effectiveSpecId);
+    if (effectiveSpecId !== vehicleSpecId || pendingSpawn !== spawn) {
+      sim.setVehicle(effectiveSpecId, pendingSpawn);
     }
     if (latestControl) {
       sim.applyControl(latestControl);
@@ -116,10 +132,11 @@ workerScope.onmessage = (event: MessageEvent<PhysicsWorkerRequest>) => {
   const msg = event.data;
   switch (msg.type) {
     case 'init':
-      void handleInit(msg.vehicleSpecId);
+      void handleInit(msg.vehicleSpecId, msg.spawn);
       break;
     case 'set_vehicle':
       pendingVehicleSpecId = msg.vehicleSpecId;
+      latestControl = null;
       sim?.setVehicle(msg.vehicleSpecId);
       break;
     case 'control':
@@ -127,7 +144,9 @@ workerScope.onmessage = (event: MessageEvent<PhysicsWorkerRequest>) => {
       sim?.applyControl(msg.frame);
       break;
     case 'reset':
-      sim?.reset();
+      pendingSpawn = msg.spawn;
+      latestControl = null;
+      sim?.reset(msg.spawn);
       break;
     case 'stop':
       initGeneration += 1;

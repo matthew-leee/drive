@@ -197,12 +197,15 @@ importers:
 
   apps/web:
     dependencies:
-      '@dimforge/rapier3d-compat':
-        specifier: ^0.21.0
-        version: 0.21.0
       '@hk-drive/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@hk-drive/sim-core':
+        specifier: workspace:*
+        version: link:../../packages/sim-core
+      '@hk-drive/world-hk':
+        specifier: workspace:*
+        version: link:../../packages/world-hk
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -236,6 +239,31 @@ importers:
       '@hk-drive/contracts':
         specifier: workspace:*
         version: link:../../contracts
+
+  packages/sim-core:
+    dependencies:
+      '@dimforge/rapier3d-compat':
+        specifier: ^0.21.0
+        version: 0.21.0
+      '@hk-drive/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@hk-drive/world-hk':
+        specifier: workspace:*
+        version: link:../world-hk
+
+  packages/world-hk:
+    dependencies:
+      '@hk-drive/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      three:
+        specifier: ^0.187.0
+        version: 0.187.0
+    devDependencies:
+      '@types/three':
+        specifier: ^0.187.0
+        version: 0.187.0
 
 packages:
 

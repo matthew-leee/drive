@@ -1,5 +1,5 @@
-import type { Pose3D, Vec3 } from './geometry.js';
-import type { ControlFrame } from './input.js';
+import type { Pose3D, SpawnPose, Vec3 } from './geometry.js';
+import type { ControlFrame, HapticClutchCommand } from './input.js';
 import type {
   GearPosition,
   GlanceDirection,
@@ -169,10 +169,14 @@ export function decodeTelemetryFromBuffer(buf: Float32Array): CompactTelemetrySn
 }
 
 export type PhysicsWorkerRequest =
-  | { readonly type: 'init'; readonly vehicleSpecId: VehicleArchetypeId }
+  | {
+      readonly type: 'init';
+      readonly vehicleSpecId: VehicleArchetypeId;
+      readonly spawn?: SpawnPose;
+    }
   | { readonly type: 'set_vehicle'; readonly vehicleSpecId: VehicleArchetypeId }
   | { readonly type: 'control'; readonly frame: ControlFrame }
-  | { readonly type: 'reset' }
+  | { readonly type: 'reset'; readonly spawn?: SpawnPose }
   | { readonly type: 'stop' };
 
 export type PhysicsWorkerResponse =
@@ -186,6 +190,13 @@ export type PhysicsWorkerResponse =
       readonly type: 'telemetry';
       readonly timestampMs: number;
       readonly buffer: Float32Array;
+      readonly gear?: GearPosition;
+      readonly wheelSpinRad?: number;
+      readonly frontWheelSteerRad?: readonly [number, number];
+    }
+  | {
+      readonly type: 'haptic';
+      readonly command: HapticClutchCommand;
     }
   | {
       readonly type: 'error';

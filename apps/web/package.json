@@ -10,8 +10,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@dimforge/rapier3d-compat": "^0.21.0",
     "@hk-drive/contracts": "workspace:*",
+    "@hk-drive/sim-core": "workspace:*",
+    "@hk-drive/world-hk": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.187.0"

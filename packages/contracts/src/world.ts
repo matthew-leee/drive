@@ -1,4 +1,4 @@
-import type { BilingualText, Obb2D, Pose3D, Vec3 } from './geometry.js';
+import type { BilingualText, Obb2D, Pose3D, SpawnPose, Vec3 } from './geometry.js';
 import type {
   GearPosition,
   GlanceDirection,
@@ -125,6 +125,24 @@ export interface HazardEvent {
 export interface HazardPoseSnapshot {
   readonly hazardId: string;
   readonly pose: Pose3D;
+}
+
+export interface SpawnPreset {
+  readonly id: string;
+  readonly label: BilingualText;
+  readonly spawn: SpawnPose;
+  readonly recommendedHandbrake: boolean;
+}
+
+export interface GlanceObservationEvent {
+  readonly direction: Exclude<GlanceDirection, 'center'>;
+  readonly startedAtMs: number;
+  readonly reachedThresholdAtMs: number;
+  readonly endedAtMs: number;
+  readonly durationMs: number;
+  readonly peakYawDeg: number;
+  /** True when blind-spot glance reached >= 95 deg and held >= 180 ms. */
+  readonly verified: boolean;
 }
 
 /**
