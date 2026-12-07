@@ -1,12 +1,13 @@
-import type {
-  CameraMode,
-  CompactTelemetrySnapshot,
-  ExamMode,
-  GearPosition,
-  GlanceDirection,
-  GlanceObservationEvent,
-  TurnSignalState,
-  VehicleArchetypeId,
+import {
+  PHASE1_VEHICLE_SPECS,
+  type CameraMode,
+  type CompactTelemetrySnapshot,
+  type ExamMode,
+  type GearPosition,
+  type GlanceDirection,
+  type GlanceObservationEvent,
+  type TurnSignalState,
+  type VehicleArchetypeId,
 } from '@hk-drive/contracts';
 import {
   CockpitCameraController,
@@ -22,6 +23,8 @@ import {
   type VehicleRigHandle,
 } from '@hk-drive/world-hk';
 import * as THREE from 'three';
+import { areGuidedOverlaysAllowed } from '../hud/hudLayoutStore.js';
+import { createGuidedOverlayRig, type GuidedOverlayRigHandle } from './guidedOverlays.js';
 
 export interface SceneFrameMetrics {
   readonly fps: number;
@@ -29,6 +32,7 @@ export interface SceneFrameMetrics {
   readonly mirrorStatus: MirrorSchedulerStatus;
   readonly cameraMode: CameraMode;
   readonly glanceYawDeg: number;
+  readonly guidedOverlaysActive: boolean;
 }
 
 export interface DrivingSceneTelemetryUpdate {
@@ -47,6 +51,8 @@ export interface DrivingSceneHandle {
   requestCameraMode(mode: CameraMode): CameraMode;
   setGlance(direction: GlanceDirection): void;
   getVerifiedGlances(): readonly GlanceObservationEvent[];
+  setGuidedOverlaysEnabled(enabled: boolean): boolean;
+  isGuidedOverlaysEnabled(): boolean;
   dispose(): void;
 }
 
@@ -96,6 +102,11 @@ export function createDrivingScene(
   let vehicleRig: VehicleRigHandle = buildVehicleRig(initialVehicleId);
   scene.add(vehicleRig.root);
 
+  let guidedOverlayRig: GuidedOverlayRigHandle = createGuidedOverlayRig(
+    PHASE1_VEHICLE_SPECS[initialVehicleId],
+  );
+  scene.add(guidedOverlayRig.group);
+
   const mirrorRig = new MirrorRenderRig(gpuTier, vehicleRig);
 
   // Enforce hard DPR cap per ARCHITECTURE.md §3
@@ -134,6 +145,7 @@ export function createDrivingScene(
 
   // Track latest visual state
   let latestUpdate: DrivingSceneTelemetryUpdate | null = null;
+  let guidedOverlaysActive = false;
   let rafId = 0;
   const bootMs = performance.now();
   let lastFrameMs = bootMs;
@@ -175,6 +187,13 @@ export function createDrivingScene(
         signal,
         elapsedSec: (nowMs - bootMs) / 1000,
       });
+      if (guidedOverlaysActive) {
+        guidedOverlayRig.syncToVehicle(
+          vehicleRig.root.position,
+          vehicleRig.root.quaternion,
+        );
+        guidedOverlayRig.updateTrajectory(snapshot.steerAngleRad, gear === 'R');
+      }
     }
 
     cameraController.stepGlance(dtSec, nowMs);
@@ -205,6 +224,7 @@ export function createDrivingScene(
         mirrorStatus: mirrorRig.scheduler.getStatus(),
         cameraMode: camState.cameraMode,
         glanceYawDeg: camState.currentGlanceYawDeg,
+        guidedOverlaysActive,
       });
       statsAccumMs = 0;
       statsFrames = 0;
@@ -236,10 +256,15 @@ export function createDrivingScene(
       vehicleRig.root.quaternion.copy(prevQuat);
       scene.add(vehicleRig.root);
       mirrorRig.rebindVehicle(vehicleRig);
+      guidedOverlayRig.setVehicleSpec(vehicleRig.spec);
       syncInteriorVisibility();
     },
     setExamMode(mode: ExamMode): CameraMode {
       const nextMode = cameraController.setExamMode(mode);
+      if (!areGuidedOverlaysAllowed(mode)) {
+        guidedOverlaysActive = false;
+        guidedOverlayRig.setEnabled(false);
+      }
       syncInteriorVisibility();
       return nextMode;
     },
@@ -254,10 +279,25 @@ export function createDrivingScene(
     getVerifiedGlances() {
       return cameraController.getVerifiedGlances();
     },
+    setGuidedOverlaysEnabled(enabled: boolean): boolean {
+      const examMode = cameraController.getState().examMode;
+      if (enabled && !areGuidedOverlaysAllowed(examMode)) {
+        guidedOverlaysActive = false;
+        guidedOverlayRig.setEnabled(false);
+        return false;
+      }
+      guidedOverlaysActive = enabled;
+      guidedOverlayRig.setEnabled(enabled);
+      return guidedOverlaysActive;
+    },
+    isGuidedOverlaysEnabled(): boolean {
+      return guidedOverlaysActive;
+    },
     dispose() {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', handleResize);
       mirrorRig.dispose();
+      guidedOverlayRig.dispose();
       vehicleRig.dispose();
       yardHandle.dispose();
       renderer.forceContextLoss();

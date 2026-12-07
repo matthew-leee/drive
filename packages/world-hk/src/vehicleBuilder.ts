@@ -271,13 +271,60 @@ export function buildVehicleRig(specId: VehicleArchetypeId): VehicleRigHandle {
   const beltlineY = groundClearance + (spec.heightM - groundClearance) * palette.hoodHeightFrac;
   const lowerBodyH = beltlineY - groundClearance;
 
-  // Lower chassis body (exact bumper-to-bumper lengthM & body widthM)
-  const lowerBodyGeom = trackGeom(new THREE.BoxGeometry(spec.widthM, lowerBodyH, spec.lengthM));
-  const lowerBody = new THREE.Mesh(lowerBodyGeom, bodyMat);
-  lowerBody.position.set(0, groundClearance + lowerBodyH * 0.5, 0);
-  lowerBody.castShadow = true;
-  lowerBody.receiveShadow = true;
-  exteriorGroup.add(lowerBody);
+  // Lower chassis body split around the cabin so cockpit dashboard & steering wheel are never occluded
+  const upperH = spec.heightM - beltlineY;
+  const cabinFrontZ = spec.lengthM * palette.cabinFrontZFrac;
+  const cabinRearZ = spec.lengthM * palette.cabinRearZFrac;
+  const cabinLen = cabinRearZ - cabinFrontZ;
+  const cabinCenterZ = (cabinFrontZ + cabinRearZ) * 0.5;
+  const cabinW = spec.widthM * (palette.isCabOver ? 0.95 : 0.86);
+
+  const frontNoseLen = Math.max(0.16, cabinFrontZ - -spec.lengthM * 0.5);
+  const frontNoseCenterZ = -spec.lengthM * 0.5 + frontNoseLen * 0.5;
+  const frontNoseGeom = trackGeom(new THREE.BoxGeometry(spec.widthM, lowerBodyH, frontNoseLen));
+  const frontNoseMesh = new THREE.Mesh(frontNoseGeom, bodyMat);
+  frontNoseMesh.position.set(0, groundClearance + lowerBodyH * 0.5, frontNoseCenterZ);
+  frontNoseMesh.castShadow = true;
+  frontNoseMesh.receiveShadow = true;
+  exteriorGroup.add(frontNoseMesh);
+
+  const rearBodyLen = Math.max(0.16, spec.lengthM * 0.5 - cabinRearZ);
+  const rearBodyCenterZ = cabinRearZ + rearBodyLen * 0.5;
+  const rearBodyGeom = trackGeom(new THREE.BoxGeometry(spec.widthM, lowerBodyH, rearBodyLen));
+  const rearBodyMesh = new THREE.Mesh(rearBodyGeom, bodyMat);
+  rearBodyMesh.position.set(0, groundClearance + lowerBodyH * 0.5, rearBodyCenterZ);
+  rearBodyMesh.castShadow = true;
+  rearBodyMesh.receiveShadow = true;
+  exteriorGroup.add(rearBodyMesh);
+
+  // Hollow cabin floorpan + thin left/right lower door panels (preserves exact exterior widthM/lengthM)
+  const floorpanH = 0.14;
+  const floorpanGeom = trackGeom(new THREE.BoxGeometry(spec.widthM, floorpanH, cabinLen));
+  const floorpanMesh = new THREE.Mesh(floorpanGeom, bodyMat);
+  floorpanMesh.position.set(0, groundClearance + floorpanH * 0.5, cabinCenterZ);
+  floorpanMesh.receiveShadow = true;
+  exteriorGroup.add(floorpanMesh);
+
+  const doorPanelThickness = 0.09;
+  const doorPanelH = Math.max(0.12, lowerBodyH - floorpanH);
+  const doorPanelGeom = trackGeom(
+    new THREE.BoxGeometry(doorPanelThickness, doorPanelH, cabinLen),
+  );
+  const leftDoorMesh = new THREE.Mesh(doorPanelGeom, bodyMat);
+  leftDoorMesh.position.set(
+    -spec.widthM * 0.5 + doorPanelThickness * 0.5,
+    groundClearance + floorpanH + doorPanelH * 0.5,
+    cabinCenterZ,
+  );
+  leftDoorMesh.castShadow = true;
+  const rightDoorMesh = new THREE.Mesh(doorPanelGeom, bodyMat);
+  rightDoorMesh.position.set(
+    spec.widthM * 0.5 - doorPanelThickness * 0.5,
+    groundClearance + floorpanH + doorPanelH * 0.5,
+    cabinCenterZ,
+  );
+  rightDoorMesh.castShadow = true;
+  exteriorGroup.add(leftDoorMesh, rightDoorMesh);
 
   // Front & rear dark bumpers (flush with exact lengthM)
   const bumperH = 0.24;
@@ -287,14 +334,6 @@ export function buildVehicleRig(specId: VehicleArchetypeId): VehicleRigHandle {
   const rearBumper = new THREE.Mesh(bumperGeom, trimMat);
   rearBumper.position.set(0, groundClearance + bumperH * 0.5, spec.lengthM * 0.5 - 0.08);
   exteriorGroup.add(frontBumper, rearBumper);
-
-  // Upper cabin / roof shell (positioned so roof top = exact spec.heightM)
-  const upperH = spec.heightM - beltlineY;
-  const cabinFrontZ = spec.lengthM * palette.cabinFrontZFrac;
-  const cabinRearZ = spec.lengthM * palette.cabinRearZFrac;
-  const cabinLen = cabinRearZ - cabinFrontZ;
-  const cabinCenterZ = (cabinFrontZ + cabinRearZ) * 0.5;
-  const cabinW = spec.widthM * (palette.isCabOver ? 0.95 : 0.86);
 
   // Roof slab (thin top panel so interior stays hollow and open for cockpit camera!)
   const roofThickness = 0.07;
@@ -463,9 +502,9 @@ export function buildVehicleRig(specId: VehicleArchetypeId): VehicleRigHandle {
   dashRightLed.position.set(eye.x + 0.1, dashTopY + 0.04, dashZ + 0.185);
   cockpitGroup.add(dashLeftLed, dashRightLed);
 
-  // Slim A-pillars (left & right edges of windshield, minimal occlusion)
+  // Slim A-pillars (left & right edges of windshield, minimal occlusion on RHD right side)
   const aPillarH = spec.heightM - dashTopY - 0.04;
-  const aPillarGeom = trackGeom(new THREE.BoxGeometry(0.065, aPillarH, 0.07));
+  const aPillarGeom = trackGeom(new THREE.BoxGeometry(0.046, aPillarH, 0.052));
   const aPillarTilt = palette.isCabOver ? -0.14 : -0.44;
   const aPillarZ = dashZ - 0.12;
   const aPillarL = new THREE.Mesh(aPillarGeom, trimMat);
@@ -573,7 +612,7 @@ export function buildVehicleRig(specId: VehicleArchetypeId): VehicleRigHandle {
     id: 'rearview',
     housingPos: { x: 0.02, y: eye.y + 0.19, z: dashZ - 0.06 },
     housingSize: { x: 0.28, y: 0.085, z: 0.03 },
-    housingYawRad: -0.22, // Angled cleanly toward RHD (+X) driver eye
+    housingYawRad: 0.36, // +Y rotation aims +Z mirror screen normal cleanly toward RHD (+X) driver eye
     housingPitchRad: 0.08,
     // Camera mounted at rear-window height looking directly rearward (+Z) past the rear bumper
     cameraLocalPosition: { x: 0, y: Math.min(spec.heightM - 0.18, eye.y + 0.18), z: cabinRearZ + 0.08 },

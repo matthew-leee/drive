@@ -10,6 +10,8 @@ import { PART_B_SPAWN_PRESETS } from '@hk-drive/world-hk/spec';
 import { describe, expect, it } from 'vitest';
 import {
   FIXED_PHYSICS_HZ,
+  HapticClutchEmitter,
+  STALL_SHUDDER_DURATION_MS,
   VehicleSimulation,
 } from '../index.js';
 
@@ -269,5 +271,41 @@ describe('DRV-004: Fixed 60 Hz Rapier3D VehicleSimulation', () => {
     } finally {
       sim.dispose();
     }
+  });
+
+  it('holds off emitting off during the 250 ms stall_shudder window so native haptics are not cancelled early', () => {
+    const emitter = new HapticClutchEmitter(18);
+    const stallCmd = emitter.evaluate({
+      timestampMs: 1000,
+      justStalled: true,
+      biteIntensity: 0,
+      engineRpm: 0,
+      idleRpm: 800,
+    });
+    expect(stallCmd?.mode).toBe('stall_shudder');
+    expect(stallCmd?.durationMs).toBe(STALL_SHUDDER_DURATION_MS);
+
+    // Every 16.7 ms tick inside [1000, 1250) must return null (no premature 'off')
+    for (let t = 1016; t < 1000 + STALL_SHUDDER_DURATION_MS; t += 16) {
+      expect(
+        emitter.evaluate({
+          timestampMs: t,
+          justStalled: false,
+          biteIntensity: 0,
+          engineRpm: 0,
+          idleRpm: 800,
+        }),
+      ).toBeNull();
+    }
+
+    // Once >= 250 ms has elapsed, 'off' is cleanly emitted once
+    const offCmd = emitter.evaluate({
+      timestampMs: 1000 + STALL_SHUDDER_DURATION_MS,
+      justStalled: false,
+      biteIntensity: 0,
+      engineRpm: 0,
+      idleRpm: 800,
+    });
+    expect(offCmd?.mode).toBe('off');
   });
 });

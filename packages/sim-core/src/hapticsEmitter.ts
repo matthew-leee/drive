@@ -5,10 +5,13 @@ import type { HapticClutchCommand } from '@hk-drive/contracts';
  * so Capacitor iOS Core Haptics / Android VibrationEffect bridges are never flooded at 60 Hz
  * (ARCHITECTURE.md §4.2), while forwarding transient stall shudders immediately.
  */
+export const STALL_SHUDDER_DURATION_MS = 250;
+
 export class HapticClutchEmitter {
   private readonly minContinuousIntervalMs: number;
   private lastEmitMs = -Infinity;
   private lastMode: HapticClutchCommand['mode'] = 'off';
+  private stallShudderUntilMs = -Infinity;
 
   constructor(targetHz = 18) {
     const clampedHz = Math.max(15, Math.min(20, targetHz));
@@ -18,6 +21,7 @@ export class HapticClutchEmitter {
   reset(): void {
     this.lastEmitMs = -Infinity;
     this.lastMode = 'off';
+    this.stallShudderUntilMs = -Infinity;
   }
 
   /**
@@ -37,14 +41,21 @@ export class HapticClutchEmitter {
     if (justStalled) {
       this.lastEmitMs = timestampMs;
       this.lastMode = 'stall_shudder';
+      this.stallShudderUntilMs = timestampMs + STALL_SHUDDER_DURATION_MS;
       return {
         mode: 'stall_shudder',
         intensity: 1.0,
         sharpness: 0.9,
         frequencyHz: 35,
-        durationMs: 250,
+        durationMs: STALL_SHUDDER_DURATION_MS,
         timestampMs,
       };
+    }
+
+    // Hold off emitting 'off' or continuous updates during the 250 ms stall shudder
+    // so native iOS/Android haptic bridges don't cancel the stall shudder on the next 16.7 ms tick!
+    if (timestampMs < this.stallShudderUntilMs) {
+      return null;
     }
 
     const activeBite = biteIntensity >= 0.03;

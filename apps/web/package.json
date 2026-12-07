@@ -10,7 +10,10 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@hk-drive/audio-engine": "workspace:*",
     "@hk-drive/contracts": "workspace:*",
+    "@hk-drive/input-hub": "workspace:*",
+    "@hk-drive/mobile": "workspace:*",
     "@hk-drive/sim-core": "workspace:*",
     "@hk-drive/world-hk": "workspace:*",
     "react": "^19.3.1",

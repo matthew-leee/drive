@@ -28,57 +28,133 @@ body,
 .sim-canvas-host {
   position: absolute;
   inset: 0;
+  touch-action: none;
 }
 
-.sim-hud-top {
+.sim-canvas-host canvas {
+  display: block;
+  touch-action: none;
+}
+
+/* Floating split top pills leave the top-center rearview mirror sightline 100% open
+   and keep >= 75% of the viewport unobstructed across desktop & landscape mobile. */
+.sim-topbar {
   position: absolute;
-  top: 10px;
-  left: 10px;
-  right: 10px;
+  top: 6px;
+  left: 8px;
+  right: 8px;
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 10px;
+  gap: 8px;
   pointer-events: none;
+  z-index: 40;
 }
 
-.sim-hud-bottom {
-  position: absolute;
-  bottom: 28px;
-  left: 10px;
-  right: 10px;
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.sim-card {
+.sim-topbar-pill {
   pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
   background: rgba(15, 23, 42, 0.72);
   backdrop-filter: blur(8px);
   border: 1px solid rgba(148, 163, 184, 0.25);
-  border-radius: 10px;
-  padding: 8px 12px;
-  font-size: 12px;
-  line-height: 1.4;
+  border-radius: 999px;
 }
 
-.sim-controls-card {
-  max-width: 640px;
+.sim-topbar-left {
+  min-width: 0;
+  max-width: 48vw;
+  overflow: hidden;
+  font-size: 11px;
+  white-space: nowrap;
 }
 
-.sim-title {
-  font-size: 13px;
+.sim-topbar-right {
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.sim-brand {
   font-weight: 700;
   color: #facc15;
-  margin-bottom: 4px;
+  font-size: 12px;
 }
 
-.sim-badge-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+.sim-topbar-status {
+  color: #cbd5e1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sim-topbar-error {
+  color: #f87171;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sim-topbar-badge {
+  color: #22d3ee;
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  border-radius: 999px;
+  padding: 1px 6px;
+  font-size: 10px;
+}
+
+.sim-setup-popover {
+  position: absolute;
+  top: 36px;
+  right: 8px;
+  width: min(520px, calc(100vw - 16px));
+  max-height: calc(100vh - 60px);
+  overflow-y: auto;
+  background: rgba(15, 23, 42, 0.92);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 11px;
+  pointer-events: auto;
+  z-index: 50;
+}
+
+.sim-setup-row + .sim-setup-row {
   margin-top: 6px;
+}
+
+.sim-setup-row > span {
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.sim-perf {
+  position: absolute;
+  top: 40px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  color: #cbd5e1;
+  pointer-events: auto;
+  z-index: 30;
+  max-width: 70vw;
+}
+
+.sim-perf-soak-line {
+  color: #fde047;
+}
+
+.sim-perf-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .sim-btn {
@@ -87,9 +163,17 @@ body,
   background: rgba(30, 41, 59, 0.85);
   color: #e2e8f0;
   border-radius: 6px;
-  padding: 3px 7px;
+  padding: 5px 9px;
   font-size: 11px;
   cursor: pointer;
+  touch-action: manipulation;
+  min-height: 32px;
+}
+
+.sim-btn-slim {
+  padding: 2px 7px;
+  min-height: 26px;
+  font-size: 10px;
 }
 
 .sim-btn[data-active='true'] {
@@ -104,46 +188,656 @@ body,
   cursor: not-allowed;
 }
 
-.sim-telemetry {
-  font-variant-numeric: tabular-nums;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 11px;
-  color: #cbd5e1;
-  min-width: 310px;
+.sim-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
 }
 
-.sim-drive-bar {
+/* ------------------------------------------------------------------ */
+/* Customisable HUD clusters (kept at the bottom edges so the centre   */
+/* stays open). Drag offsets / scale / opacity come from the 1-tap      */
+/* customiser and persist to localStorage.                              */
+/* ------------------------------------------------------------------ */
+
+.hud-cluster {
+  position: absolute;
+  pointer-events: auto;
+  z-index: 20;
+  will-change: transform;
+}
+
+.hud-anchor-steering {
+  left: 10px;
+  bottom: 18px;
+}
+
+.hud-anchor-pedals {
+  right: 10px;
+  bottom: 18px;
+}
+
+/* Manual clutch sits along the lower-right beside pedals so the right wing mirror stays unobstructed. */
+.hud-anchor-clutch {
+  right: 196px;
+  bottom: 18px;
+}
+
+.hud-anchor-stalks {
+  left: 10px;
+  bottom: 196px;
+}
+
+.hud-anchor-gears {
+  left: 232px;
+  bottom: 18px;
+}
+
+/* Glances sit top-left below topbar pill so road center & gear row never overlap! */
+.hud-anchor-glances {
+  top: 42px;
+  left: 10px;
+}
+
+.hud-editing {
+  outline: 2px dashed rgba(250, 204, 21, 0.9);
+  outline-offset: 3px;
+  cursor: grab;
+  border-radius: 10px;
+  touch-action: none;
+}
+
+.hud-editing:active {
+  cursor: grabbing;
+}
+
+.hud-selected {
+  outline-color: #22d3ee;
+  background: rgba(34, 211, 238, 0.08);
+}
+
+.hud-editing .sim-btn,
+.hud-editing input[type='range'] {
+  pointer-events: none;
+}
+
+.hud-cluster-body {
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 10px;
+  padding: 8px;
+  font-size: 11px;
+  line-height: 1.35;
   display: flex;
   flex-direction: column;
+  gap: 6px;
+}
+
+/* Instrument (speed / RPM / gear) — updated imperatively via refs. */
+.hud-instrument {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-speed {
+  font-weight: 700;
+  color: #f8fafc;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.hud-rpm-bar {
+  width: 84px;
+  height: 8px;
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.hud-rpm-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #38bdf8, #facc15, #ef4444);
+}
+
+.hud-gear-stall {
+  font-weight: 700;
+  color: #facc15;
+  min-width: 28px;
+}
+
+/* Virtual steering wheel */
+.hud-wheel {
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  background: rgba(2, 6, 23, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hud-wheel-visual {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 5px solid #1e293b;
+  background: transparent;
+  will-change: transform;
+}
+
+.hud-wheel-top {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 8px;
+  height: 10px;
+  margin-left: -4px;
+  background: #facc15;
+  border-radius: 2px;
+}
+
+.hud-wheel-hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border-radius: 50%;
+  background: #334155;
+}
+
+.hud-wheel-spoke {
+  position: absolute;
+  background: #334155;
+}
+
+.hud-wheel-spoke-left {
+  left: 8px;
+  top: 50%;
+  width: 34px;
+  height: 6px;
+  margin-top: -3px;
+}
+
+.hud-wheel-spoke-right {
+  right: 8px;
+  top: 50%;
+  width: 34px;
+  height: 6px;
+  margin-top: -3px;
+}
+
+.hud-wheel-spoke-bottom {
+  left: 50%;
+  bottom: 8px;
+  width: 6px;
+  height: 34px;
+  margin-left: -3px;
+}
+
+/* Gyro */
+.hud-gyro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 118px;
+}
+
+.hud-gyro-track {
+  position: relative;
+  width: 96px;
+  height: 14px;
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 999px;
+}
+
+.hud-gyro-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  background: #22d3ee;
+  will-change: transform;
+}
+
+.hud-gyro-label {
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.hud-steer-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.hud-steer-btn {
+  font-size: 16px;
+  min-width: 52px;
+  min-height: 52px;
+  touch-action: none;
+}
+
+/* Progressive pedals */
+.hud-pedals-body {
+  flex-direction: row;
+  gap: 10px;
+}
+
+.hud-pedal {
+  position: relative;
+  width: 74px;
+  height: 132px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(30, 41, 59, 0.55);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hud-pedal-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0%;
+  will-change: height;
+}
+
+.hud-pedal-fill-throttle {
+  background: rgba(52, 211, 153, 0.75);
+}
+
+.hud-pedal-fill-brake {
+  background: rgba(239, 68, 68, 0.75);
+}
+
+.hud-pedal-label {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 10px;
+  color: #e2e8f0;
+  pointer-events: none;
+}
+
+/* Clutch slider + bite zone + starter */
+.hud-clutch-body {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-clutch-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hud-clutch-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: #fde047;
+  font-size: 10px;
+}
+
+.hud-clutch-track {
+  position: relative;
+  display: block;
+  width: 144px;
+  height: 20px;
+}
+
+.hud-clutch-track input[type='range'] {
+  width: 100%;
+  accent-color: #facc15;
+  position: relative;
+  z-index: 1;
+}
+
+.hud-bite-zone {
+  position: absolute;
+  left: 25%;
+  width: 40%;
+  top: 0;
+  bottom: 0;
+  background: rgba(250, 204, 21, 0.28);
+  border-left: 1px solid rgba(250, 204, 21, 0.7);
+  border-right: 1px solid rgba(250, 204, 21, 0.7);
+  pointer-events: none;
+}
+
+.hud-bite-meter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.hud-bite-svg {
+  width: 72px;
+  height: 72px;
+}
+
+.hud-bite-label {
+  font-size: 10px;
+  color: #fde047;
+}
+
+/* Gear row + glance feedback */
+.hud-gear-row {
+  margin-top: 0;
+  flex-wrap: nowrap;
+  justify-content: center;
+}
+
+.hud-compact-row {
+  margin-top: 0;
+  flex-wrap: nowrap;
+}
+
+.hud-glance-feedback {
+  font-size: 9px;
+  color: #94a3b8;
+  max-width: 140px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-horn-btn,
+.hud-glance-btn {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 1-tap customiser toolbar */
+.sim-customizer-toolbar {
+  position: absolute;
+  left: 50%;
+  bottom: 168px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 11px;
+  z-index: 45;
+  max-width: calc(100vw - 16px);
+}
+
+.sim-customizer-title {
+  color: #facc15;
+  font-weight: 700;
+}
+
+.sim-customizer-slider {
+  display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.sim-clutch-slider {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 11px;
-  color: #fde047;
-}
-
-.sim-clutch-slider input[type='range'] {
-  width: 220px;
+.sim-customizer-slider input[type='range'] {
+  width: 110px;
   accent-color: #facc15;
-}
-
-.sim-key-hint {
-  font-size: 11px;
-  color: #94a3b8;
 }
 
 .sim-disclaimer {
   position: absolute;
-  bottom: 6px;
-  left: 12px;
-  right: 12px;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(560px, 76vw);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-align: center;
-  font-size: 10px;
-  color: rgba(203, 213, 225, 0.78);
+  font-size: 9px;
+  line-height: 1.2;
+  color: rgba(203, 213, 225, 0.72);
   pointer-events: none;
+  z-index: 5;
+}
+
+/* Landscape mobile (e.g. 932x430, 844x390, 667x375): ultra-compact perimeter HUD
+   guaranteeing >= 75% unobstructed viewport, zero cluster overlap, and clear mirrors. */
+@media (max-height: 500px) {
+  .sim-topbar {
+    top: 4px;
+    left: 6px;
+    right: 6px;
+  }
+
+  .sim-topbar-pill {
+    padding: 2px 6px;
+    gap: 4px;
+  }
+
+  .sim-topbar-status,
+  .sim-topbar-haptic {
+    display: none;
+  }
+
+  .sim-btn {
+    padding: 2px 6px;
+    min-height: 24px;
+    font-size: 10px;
+  }
+
+  .sim-btn-slim {
+    padding: 2px 5px;
+    min-height: 22px;
+    font-size: 10px;
+  }
+
+  .hud-cluster-body {
+    padding: 4px 5px;
+    gap: 3px;
+    border-radius: 8px;
+  }
+
+  .hud-instrument {
+    gap: 5px;
+  }
+
+  .hud-speed {
+    font-size: 11px;
+  }
+
+  .hud-rpm-bar {
+    width: 44px;
+    height: 5px;
+  }
+
+  .hud-gear-stall {
+    font-size: 10px;
+    min-width: 18px;
+  }
+
+  .hud-wheel {
+    width: 72px;
+    height: 72px;
+  }
+
+  .hud-wheel-visual {
+    width: 58px;
+    height: 58px;
+    border-width: 4px;
+  }
+
+  .hud-wheel-hub {
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+  }
+
+  .hud-wheel-spoke-left,
+  .hud-wheel-spoke-right {
+    width: 20px;
+    height: 4px;
+    margin-top: -2px;
+  }
+
+  .hud-wheel-spoke-bottom {
+    width: 4px;
+    height: 20px;
+    margin-left: -2px;
+  }
+
+  .hud-pedal {
+    width: 44px;
+    height: 76px;
+    border-radius: 7px;
+  }
+
+  .hud-pedals-body {
+    gap: 5px;
+  }
+
+  .hud-pedal-label {
+    font-size: 9px;
+    top: 3px;
+  }
+
+  .hud-anchor-steering {
+    left: 6px;
+    bottom: 14px;
+  }
+
+  .hud-anchor-stalks {
+    left: 6px;
+    bottom: 122px;
+  }
+
+  .hud-anchor-glances {
+    top: 32px;
+    left: 6px;
+  }
+
+  .hud-glance-feedback {
+    display: none;
+  }
+
+  .hud-anchor-gears {
+    left: 146px;
+    bottom: 14px;
+  }
+
+  .hud-anchor-pedals {
+    right: 6px;
+    bottom: 14px;
+  }
+
+  .hud-anchor-clutch {
+    right: 118px;
+    bottom: 14px;
+  }
+
+  .hud-clutch-track {
+    width: 102px;
+    height: 16px;
+  }
+
+  .hud-bite-svg {
+    width: 40px;
+    height: 40px;
+  }
+
+  .hud-bite-label {
+    font-size: 9px;
+  }
+
+  .sim-disclaimer {
+    max-width: 46vw;
+    font-size: 8px;
+  }
+}
+
+/* Ultra-compact small landscape phones (e.g. iPhone SE 568x320) */
+@media (max-height: 360px), (max-width: 620px) {
+  .sim-btn {
+    padding: 1px 4px;
+    min-height: 20px;
+    font-size: 9px;
+  }
+
+  .sim-btn-slim {
+    padding: 1px 4px;
+    min-height: 19px;
+    font-size: 9px;
+  }
+
+  .hud-cluster-body {
+    padding: 3px 4px;
+    gap: 2px;
+  }
+
+  .hud-rpm-bar {
+    display: none;
+  }
+
+  .hud-wheel {
+    width: 58px;
+    height: 58px;
+  }
+
+  .hud-wheel-visual {
+    width: 46px;
+    height: 46px;
+  }
+
+  .hud-pedal {
+    width: 36px;
+    height: 60px;
+  }
+
+  .hud-anchor-stalks {
+    bottom: 98px;
+  }
+
+  .hud-anchor-gears {
+    left: 90px;
+    bottom: 12px;
+  }
+
+  .hud-anchor-clutch {
+    right: 92px;
+    bottom: 12px;
+  }
+
+  .hud-clutch-track {
+    width: 82px;
+    height: 14px;
+  }
+
+  .hud-bite-svg {
+    width: 32px;
+    height: 32px;
+  }
 }

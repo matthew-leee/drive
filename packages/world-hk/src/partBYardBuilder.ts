@@ -466,19 +466,21 @@ export function buildPartBYardScene(
   for (const seg of spec.railings) {
     const cosY = Math.cos(seg.yawRad);
     const sinY = Math.sin(seg.yawRad);
-    // Top bar & mid bar
+    // Top bar & mid bar (bar length lies along local +X, so slope tilt is rotation around local Z!)
     for (const h of [0.92, 0.52]) {
       dummy.position.set(seg.position.x, seg.position.y + h, seg.position.z);
-      dummy.rotation.set(seg.pitchRad, seg.yawRad, 0, 'YXZ');
+      dummy.rotation.set(0, seg.yawRad, seg.pitchRad, 'YXZ');
       dummy.scale.set(seg.lengthM, 0.055, 0.055);
       dummy.updateMatrix();
       railBars.setMatrixAt(barIdx++, dummy.matrix);
     }
-    // Two vertical posts per railing panel
+    // Two vertical posts per railing panel (follow slope elevation along bar span)
+    const sinP = Math.sin(seg.pitchRad);
     for (const offset of [-seg.lengthM * 0.42, seg.lengthM * 0.42]) {
       const px = seg.position.x + cosY * offset;
+      const py = seg.position.y + sinP * offset + 0.5;
       const pz = seg.position.z - sinY * offset;
-      dummy.position.set(px, seg.position.y + 0.5, pz);
+      dummy.position.set(px, py, pz);
       dummy.rotation.set(0, seg.yawRad, 0);
       dummy.scale.set(0.06, 1.0, 0.06);
       dummy.updateMatrix();
