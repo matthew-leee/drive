@@ -1,0 +1,33 @@
+{
+  "fixtureId": "hill-rollback-threshold",
+  "description": "15% slope start rollback boundary: <=0.05m ignored, 0.49m minor (Part B PASS), 0.50m & 0.51m serious (Part B FAIL).",
+  "itemId": "TD553-B-08",
+  "examMode": "mock_part_b",
+  "vehicleClass": "1",
+  "cases": [
+    {
+      "caseId": "noise-floor-0.05m",
+      "rollbackMeters": 0.05,
+      "expectedSeverity": null,
+      "expectedResultState": "PART_B_PASS"
+    },
+    {
+      "caseId": "sub-threshold-0.49m",
+      "rollbackMeters": 0.49,
+      "expectedSeverity": "minor",
+      "expectedResultState": "PART_B_PASS"
+    },
+    {
+      "caseId": "exact-threshold-0.50m",
+      "rollbackMeters": 0.5,
+      "expectedSeverity": "serious",
+      "expectedResultState": "PART_B_FAIL"
+    },
+    {
+      "caseId": "over-threshold-0.51m",
+      "rollbackMeters": 0.51,
+      "expectedSeverity": "serious",
+      "expectedResultState": "PART_B_FAIL"
+    }
+  ]
+}

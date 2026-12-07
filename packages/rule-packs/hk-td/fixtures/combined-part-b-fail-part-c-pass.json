@@ -1,0 +1,52 @@
+{
+  "fixtureId": "combined-part-b-fail-part-c-pass",
+  "description": "Combined exam: candidate clips a kerb in Part B (serious) but drives Part C cleanly with 2 minors on different items -> PART_B_FAIL_PART_C_PASS (Part C pass retained).",
+  "examMode": "mock_combined",
+  "vehicleClass": "1A",
+  "partBObservations": [
+    {
+      "eventId": "b-evt-1",
+      "itemId": "TD553-B-06",
+      "severity": "serious",
+      "timestampMs": 42000,
+      "simTick": 2520,
+      "worldPosition": { "x": 8.2, "y": 0.0, "z": -18.5 },
+      "speedKph": 5.2
+    }
+  ],
+  "partCObservations": [
+    {
+      "eventId": "c-evt-1",
+      "itemId": "TD553-C-02",
+      "severity": "minor",
+      "timestampMs": 180000,
+      "simTick": 10800,
+      "worldPosition": { "x": 45.0, "y": 2.0, "z": -210.0 },
+      "speedKph": 32.0
+    },
+    {
+      "eventId": "c-evt-2",
+      "itemId": "TD553-C-12",
+      "severity": "minor",
+      "timestampMs": 310000,
+      "simTick": 18600,
+      "worldPosition": { "x": 92.0, "y": 5.4, "z": -410.0 },
+      "speedKph": 18.0
+    }
+  ],
+  "expected": {
+    "resultState": "PART_B_FAIL_PART_C_PASS",
+    "partB": {
+      "passed": false,
+      "minorCount": 0,
+      "seriousCount": 1,
+      "escalatedItemIds": []
+    },
+    "partC": {
+      "passed": true,
+      "minorCount": 2,
+      "seriousCount": 0,
+      "escalatedItemIds": []
+    }
+  }
+}

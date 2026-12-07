@@ -231,6 +231,12 @@ importers:
 
   packages/contracts: {}
 
+  packages/rule-packs/hk-td:
+    dependencies:
+      '@hk-drive/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
+
 packages:
 
   '@dimforge/rapier3d-compat@0.12.0':

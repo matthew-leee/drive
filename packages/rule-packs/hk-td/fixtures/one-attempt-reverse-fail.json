@@ -1,0 +1,27 @@
+{
+  "fixtureId": "one-attempt-reverse-fail",
+  "description": "One-attempt reverse parking rule (TD553-B-04): forward re-adjustment <= 0.25m allowed; > 0.25m immediately triggers serious fault and Part B FAIL.",
+  "itemId": "TD553-B-04",
+  "examMode": "mock_part_b",
+  "vehicleClass": "1A",
+  "cases": [
+    {
+      "caseId": "micro-creep-0.25m",
+      "forwardReadjustMeters": 0.25,
+      "expectedSeverity": null,
+      "expectedResultState": "PART_B_PASS"
+    },
+    {
+      "caseId": "forward-reset-0.26m",
+      "forwardReadjustMeters": 0.26,
+      "expectedSeverity": "serious",
+      "expectedResultState": "PART_B_FAIL"
+    },
+    {
+      "caseId": "clear-forward-reset-0.80m",
+      "forwardReadjustMeters": 0.8,
+      "expectedSeverity": "serious",
+      "expectedResultState": "PART_B_FAIL"
+    }
+  ]
+}

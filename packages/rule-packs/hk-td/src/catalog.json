@@ -1,0 +1,671 @@
+{
+  "catalogVersion": "TD553-2025.11-r1",
+  "jurisdiction": "HK",
+  "sourceReference": "運輸署《私家車及輕型貨車駕駛考試指引》（2025年11月修訂）／Transport Department, Guide to Private Car and Light Goods Vehicle Driving Test (Nov 2025 revision). Sources: https://www.td.gov.hk/filemanager/en/publication/guide%20to%20private%20car%20and%20light%20goods%20vehicle%20driving%20test_eng_202511.pdf and https://www.td.gov.hk/filemanager/tc/publication/guide%20to%20private%20car%20and%20light%20goods%20vehicle%20driving%20test_tc_202511.pdf . Item wording and per-item escalation follow the guide's Part II to Part IV. The 0.05 m noise floor, 0.25 m one-attempt re-adjustment and 0.50 m hill rollback thresholds, and the Part C rules the guide does not state, are project specifications (docs/PRD.md §4–§5; docs/ARCHITECTURE.md §5.1–§5.2). tdFormCode values are provisional line references pending verification against the printed TD 553 form and HK instructor review.",
+  "escalationMinorCount": 3,
+  "disclaimer": {
+    "zhHK": "本軟件為獨立駕駛考試訓練模擬工具，與香港特別行政區政府運輸署並無任何官方聯繫或認可，模擬成績僅供參考。",
+    "en": "Independent driving test training simulator. Not affiliated with or endorsed by the Transport Department of the HKSAR Government. Simulated results are for practice reference only."
+  },
+  "items": [
+    {
+      "itemId": "TD553-B-01",
+      "tdFormCode": "B1",
+      "part": "partB",
+      "section": "part_b_parking",
+      "label": {
+        "zhHK": "泊S位（對正及停於車位內）",
+        "en": "S-bay reverse parking: alignment and clearance"
+      },
+      "colloquialHint": {
+        "zhHK": "泊S位要一次過倒入去，成部車要喺白線入面，唔可以騎線或者撞到石壆；歪咗都唔好向前郁，要一氣呵成倒完。",
+        "en": "Reverse into the S-bay in one go and keep the whole car inside the white lines; no overhanging onto the lines or kerb."
+      },
+      "allowedSeverities": ["minor", "serious"],
+      "defaultSeverity": "minor",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引（倒後及泊車控制操作）：考生須一次過將車輛倒駛泊入指定車位內；私家車整部車輛須停於車位內，車身任何部分不得騎越白線或渠邊石壆，車輪不得觸及白線或石壆。輕微或嚴重之分級，依據車位對正及範圍之幾何判定結果。",
+        "en": "TD guide (Reversing and Parking Manoeuvres): reverse into the designated bay in one attempt; a private car must be wholly within the bay, no part may overhang a white line or kerb, and no wheel may touch one. Minor/serious grading follows the analytic bay-clearance result."
+      }
+    },
+    {
+      "itemId": "TD553-B-02",
+      "tdFormCode": "B2",
+      "part": "partB",
+      "section": "part_b_parking",
+      "label": {
+        "zhHK": "泊L位（對正及停於車位內）",
+        "en": "L-bay reverse parking: alignment and clearance"
+      },
+      "colloquialHint": {
+        "zhHK": "泊L位都係一次過倒，成部車要喺白線入面，唔好騎線、唔好撞石壆；倒後鏡同側鏡都要望清楚先至郁。",
+        "en": "Reverse into the L-bay in one attempt, keep the car inside the white lines, avoid the kerb, and check the rear-view and side mirrors before each move."
+      },
+      "allowedSeverities": ["minor", "serious"],
+      "defaultSeverity": "minor",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引（倒後及泊車控制操作）：考生須一次過將車輛倒駛泊入指定車位內，車身任何部分不得騎越白線或渠邊石壆，車輪不得觸及白線或石壆。L位與S位適用相同規則，視乎試場環境而定。輕微或嚴重之分級，依據車位對正及範圍之幾何判定結果。",
+        "en": "TD guide (Reversing and Parking Manoeuvres): reverse into the designated bay in one attempt; no part of the vehicle may overhang a white line or kerb, and no wheel may touch one. S- and L-shaped bays depend on the venue. Minor/serious grading follows the analytic bay-clearance result."
+      }
+    },
+    {
+      "itemId": "TD553-B-03",
+      "tdFormCode": "B3",
+      "part": "partB",
+      "section": "part_b_parking",
+      "label": {
+        "zhHK": "輕型貨車1米黃色停車區",
+        "en": "LGV 1.0 m rear yellow stopping box"
+      },
+      "colloquialHint": {
+        "zhHK": "輕型貨車泊位嗰陣，車尾最尾嗰一截要完全落喺黃色一米區入面；停得太前，或者越過咗個黃區，都唔得！",
+        "en": "When parking a light goods vehicle, the extreme rear must sit completely inside the 1 m yellow box: stopping too far forward or overhanging the box both fail."
+      },
+      "allowedSeverities": ["serious"],
+      "defaultSeverity": "serious",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引（倒後及泊車控制操作）：輕型貨車車身最尾端部份必須完整地停在黃色一米停車區內，車身左右部分不得騎越白線或渠邊石壆。本軟件以 lgv_rear_box_depth 量度：車尾至黃色停車區外緣（泊位盡頭線）之距離，朝泊位內為正；0 至 1.0 米之間為合規。量度定義為本軟件規則。",
+        "en": "TD guide (Reversing and Parking Manoeuvres): the entire extreme rear of a light goods vehicle must stay within the 1 m yellow stopping area, and its sides must not overhang a white line or kerb. This catalog measures lgv_rear_box_depth as the distance from the box's outer edge (bay end line) into the bay; compliant when 0 ≤ depth ≤ 1.0 m. The measurement definition is a project rule."
+      },
+      "numericThreshold": {
+        "metric": "lgv_rear_box_depth",
+        "value": 1.0,
+        "unit": "m"
+      }
+    },
+    {
+      "itemId": "TD553-B-04",
+      "tdFormCode": "B4",
+      "part": "partB",
+      "section": "part_b_parking",
+      "label": {
+        "zhHK": "只准一次過倒車泊位",
+        "en": "One-attempt reverse parking rule"
+      },
+      "colloquialHint": {
+        "zhHK": "倒後泊位只准一次過完成，中途向前郁多少少再倒，即刻大剔肥佬！",
+        "en": "Reverse parking must be done in one go; a forward re-adjustment beyond 0.25 m is an immediate serious fault."
+      },
+      "allowedSeverities": ["serious"],
+      "defaultSeverity": "serious",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引（倒後及泊車控制操作）：考生須一次過將車輛倒駛泊入指定車位內。本軟件門檻：泊位過程中向前調整超過 0.25 米即屬即時嚴重錯誤。0.25 米為本軟件內部規則，並非運輸署公布之數值。",
+        "en": "TD guide: the vehicle must be reversed into the designated bay in one attempt. Project threshold: a forward re-adjustment beyond 0.25 m during the manoeuvre is an immediate serious fault. The 0.25 m figure is a project rule, not a published TD value."
+      },
+      "numericThreshold": {
+        "metric": "reverse_forward_reset",
+        "value": 0.25,
+        "unit": "m"
+      }
+    },
+    {
+      "itemId": "TD553-B-05",
+      "tdFormCode": "B5",
+      "part": "partB",
+      "section": "part_b_turnabout",
+      "label": {
+        "zhHK": "窄路掉頭",
+        "en": "Narrow-road three-point turn"
+      },
+      "colloquialHint": {
+        "zhHK": "窄路掉頭要用三手軚，兩前一後，每次轉方向之前都要睇清楚交通、打燈，唔好撞到圍欄或者石壆。",
+        "en": "Narrow-road turn: a three-point turn (two forward, one reverse) with traffic checks and signals before each change of direction; keep clear of railings and kerbs."
+      },
+      "allowedSeverities": ["minor", "serious"],
+      "defaultSeverity": "minor",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引（窄路掉頭）：考牌主任會要求考生在指定窄路上以兩前一後「三手軚」方式掉頭；掉頭時須察看交通情況、發出適當信號，不得碰及任何物體，例如圍欄、渠邊石壆。",
+        "en": "TD guide (Turnabout in a Narrow Road): on the designated narrow road the examiner requires a three-point turn (two forward, one reverse); check traffic, signal properly and ensure the vehicle does not touch any object such as railings or kerbs."
+      }
+    },
+    {
+      "itemId": "TD553-B-06",
+      "tdFormCode": "B6",
+      "part": "partB",
+      "section": "part_b_parking",
+      "label": {
+        "zhHK": "撞雪糕筒/撞壆/撞欄杆",
+        "en": "Contact with cone, kerb or roadside railing"
+      },
+      "colloquialHint": {
+        "zhHK": "撞到膠筒（即係雪糕筒）、撞壆或者撞欄杆，一下就係大剔，即刻肥佬！",
+        "en": "Hitting a cone, kerb or roadside railing is an immediate serious fault."
+      },
+      "allowedSeverities": ["serious"],
+      "defaultSeverity": "serious",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引：倒後泊位過程中，車輛任何部分或其附屬物不能碰及膠筒、石壆或其他物體；窄路掉頭亦不得碰及圍欄、渠邊石壆等物體。本軟件將任何接觸列為嚴重錯誤。",
+        "en": "TD guide: during reversing and parking the vehicle, or anything attached to it, must not touch marker cones, the kerb or other objects; during a narrow-road turnabout it must not touch railings or kerbs. This catalog classes any contact as serious."
+      }
+    },
+    {
+      "itemId": "TD553-B-07",
+      "tdFormCode": "B7",
+      "part": "partB",
+      "section": "part_b_control",
+      "label": {
+        "zhHK": "原地扭軚 / 死軚",
+        "en": "Dry steering (repeated steering while stationary)"
+      },
+      "colloquialHint": {
+        "zhHK": "泊位或者掉頭嗰陣，唔好原地反覆扭軚（扭死軚）。扭得多就會剔，嚴重嘅話會大剔。",
+        "en": "Do not keep turning the steering wheel while the car is stationary during parking or turnabout (dry steering). Repeated turning gets marked, and can be serious."
+      },
+      "allowedSeverities": ["minor", "serious"],
+      "defaultSeverity": "minor",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引：考生不應在整個倒後泊車或窄路掉頭過程中，重複在考車靜止時轉動軚盤（扭死軚）；指引註明考牌主任可因應實際情況將此評為嚴重錯誤。",
+        "en": "TD guide: repeated steering while the car is stationary (dry steering) is not acceptable during reversing/parking or the narrow-road turnabout; the guide notes the examiner may treat it as serious depending on the circumstances."
+      }
+    },
+    {
+      "itemId": "TD553-B-08",
+      "tdFormCode": "B8",
+      "part": "partB",
+      "section": "part_b_hill",
+      "label": {
+        "zhHK": "斜路溜後",
+        "en": "Hill-start rollback on a 15% slope"
+      },
+      "colloquialHint": {
+        "zhHK": "15%斜路起步，溜後唔夠半米就記小剔；溜到半米或者以上就係大剔，即刻肥佬！",
+        "en": "Hill start on the 15% slope: rolling back less than half a metre is a minor fault; half a metre or more is a serious fault."
+      },
+      "allowedSeverities": ["minor", "serious"],
+      "defaultSeverity": "minor",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引：考生應妥善配合軚盤、極力子、油門及腳掣操作，避免在開車和停車時令車輛滑前或溜後。本軟件門檻：斜路（15%）起步溜後超過 0.05 米而少於 0.50 米記為輕微錯誤；0.50 米或以上記為嚴重錯誤；0.05 米或以下視為無溜後。此等門檻為本軟件內部規則，並非運輸署公布之數值。",
+        "en": "TD guide: coordinate steering, clutch, accelerator and footbrake so the vehicle does not roll forwards or backwards when moving off or stopping. Project thresholds (not published TD values): rollback above 0.05 m and below 0.50 m is minor; 0.50 m or more is serious; 0.05 m or less is ignored."
+      },
+      "numericThreshold": {
+        "metric": "rollback_distance",
+        "value": 0.5,
+        "unit": "m"
+      }
+    },
+    {
+      "itemId": "TD553-B-09",
+      "tdFormCode": "B9",
+      "part": "partB",
+      "section": "part_b_control",
+      "label": {
+        "zhHK": "死火",
+        "en": "Engine stall (manual classes 1 and 2)"
+      },
+      "colloquialHint": {
+        "zhHK": "棍波車起步或者放極力子太快太急，架車就會死火。死火一次記小剔；同一項目犯咗三次小剔就會變大剔肥佬！",
+        "en": "Stalling a manual car is a minor fault; three minor marks on the same item escalate to a serious fault."
+      },
+      "allowedSeverities": ["minor", "serious"],
+      "defaultSeverity": "minor",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1", "2"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "適用於 1 類及 2 類（棍波）。引擎死火記為輕微錯誤；同一項目累計三次或以上輕微錯誤即構成嚴重錯誤（運輸署指引）。死火記錄於本項目之依據為本軟件規格（ARCHITECTURE §4.2）。",
+        "en": "Applies to manual classes 1 and 2. Engine stall is recorded as a minor fault; three or more minor mistakes on the same item constitute a serious mistake (TD guide). Recording stalls under this item follows the project specification (ARCHITECTURE §4.2)."
+      }
+    },
+    {
+      "itemId": "TD553-B-10",
+      "tdFormCode": "B10",
+      "part": "partB",
+      "section": "part_b_control",
+      "label": {
+        "zhHK": "極力子、波箱及手掣控制",
+        "en": "Clutch, gear and handbrake control"
+      },
+      "colloquialHint": {
+        "zhHK": "揸棍波要慢慢放極力子，波要入啱檔，離開司機位之前手掣一定要拉實。",
+        "en": "In a manual car, release the clutch smoothly, select the right gear, and pull the handbrake firmly before leaving the driver's seat."
+      },
+      "allowedSeverities": ["minor", "serious"],
+      "defaultSeverity": "minor",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引（停車常規及駕駛操作）：考生應正確運用波檔、油門及極力子，避免車輛滑前或溜後；考生如欲離開司機位，在開啟車門前須確保已拉緊停泊制動器、選用合適波檔並關掉引擎。",
+        "en": "TD guide (Stopping Rule and Driving Manoeuvres): use the correct gear, accelerator and clutch to avoid rolling; before leaving the driver's seat, apply the parking brake firmly, select a suitable gear and switch off the engine."
+      }
+    },
+    {
+      "itemId": "TD553-B-11",
+      "tdFormCode": "B11",
+      "part": "partB",
+      "section": "part_b_control",
+      "label": {
+        "zhHK": "乙部望鏡及擰頭望盲點",
+        "en": "Part B mirror and blind-spot observation"
+      },
+      "colloquialHint": {
+        "zhHK": "乙部都要望鏡、擰頭望盲點，起步同改變行車位置之前都要睇清楚，唔好淨係望住前面。",
+        "en": "Part B also requires mirror and shoulder checks for blind spots before moving off or changing position; do not look only ahead."
+      },
+      "allowedSeverities": ["minor", "serious"],
+      "defaultSeverity": "minor",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引（行車線）：扭軚前必須清楚查察駕駛鏡，及回頭察看左或右後方的盲點；改變行車位置期間亦須察看駕駛鏡確保安全。",
+        "en": "TD guide (Traffic Lanes): before steering, check the mirrors clearly and look back over the left or right shoulder at the blind spot; keep checking the mirrors while changing position."
+      }
+    },
+    {
+      "itemId": "TD553-B-12",
+      "tdFormCode": "B12",
+      "part": "partB",
+      "section": "part_b_control",
+      "label": {
+        "zhHK": "乙部軚盤及車輛位置控制",
+        "en": "Part B steering and vehicle positioning control"
+      },
+      "colloquialHint": {
+        "zhHK": "軚盤要扭得順，車輛位置要控制得好，唔好扭多咗軚，又唔好擺唔正架車。",
+        "en": "Steer smoothly, keep the vehicle's position under control, and avoid over-steering or leaving the car badly placed."
+      },
+      "allowedSeverities": ["minor", "serious"],
+      "defaultSeverity": "minor",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引（駕駛操作及車速控制）：軚盤、極力子、油門及腳掣之配合，須避免在開車和停車時令車輛滑前或溜後；泊位或窄路掉頭時，不得在考車靜止時重複扭軚。",
+        "en": "TD guide (Driving Manoeuvres and Control of Speed): coordinate the steering wheel, clutch, accelerator and footbrake to avoid rolling; do not repeatedly steer while stationary during parking or turnabout."
+      }
+    },
+    {
+      "itemId": "TD553-C-01",
+      "tdFormCode": "C1",
+      "part": "partC",
+      "section": "part_c_observation",
+      "label": {
+        "zhHK": "望鏡及擰頭望盲點",
+        "en": "Mirror and blind-spot observation"
+      },
+      "colloquialHint": {
+        "zhHK": "起步、切線、扒頭、轉彎、靠邊停車之前，一定要望鏡、打燈、擰頭望盲點，漏咗一樣都會記剔㗎！",
+        "en": "Before moving off, changing lanes, overtaking, turning or pulling over, check the mirrors, signal, and look over your shoulder at the blind spot; skipping any step gets marked."
+      },
+      "allowedSeverities": ["minor", "serious"],
+      "defaultSeverity": "minor",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引（扒頭、行車線及停車常規）：扭軚前須查察駕駛鏡並回頭察看盲點；扒頭、改變行車線及停車前均須遵行此程序。輕型貨車因載貨部份阻礙視線，不能察看左後盲點，只須以左駕駛鏡察看左方交通。",
+        "en": "TD guide (Overtaking, Traffic Lanes and Stopping Rule): check the mirrors and look over the shoulder before steering, overtaking, changing lanes or stopping. Light goods vehicles cannot check the rear-left blind spot and only need to use the left side mirror."
+      }
+    },
+    {
+      "itemId": "TD553-C-02",
+      "tdFormCode": "C2",
+      "part": "partC",
+      "section": "part_c_signals",
+      "label": {
+        "zhHK": "打燈不當或漏打燈",
+        "en": "Signal timing: omission, late signal or failure to cancel"
+      },
+      "colloquialHint": {
+        "zhHK": "轉線、轉彎、扒頭、靠邊停之前要打燈；漏打咗燈，或者打咗燈唔收燈，都係小剔。",
+        "en": "Signal before changing lanes, turning, overtaking or pulling over; missing the signal, signalling late or not cancelling it is a minor fault."
+      },
+      "allowedSeverities": ["minor", "serious"],
+      "defaultSeverity": "minor",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引：考生應在適當情況下發出正確信號。漏打燈、遲打燈及未取消信號均屬本項目。",
+        "en": "TD guide: give correct signals under appropriate conditions. Omitting a signal, signalling late and failing to cancel a signal fall under this item."
+      }
+    },
+    {
+      "itemId": "TD553-C-03",
+      "tdFormCode": "C3",
+      "part": "partC",
+      "section": "part_c_traffic_controls",
+      "label": {
+        "zhHK": "衝紅燈或未依燈號停車",
+        "en": "Red or amber light violation"
+      },
+      "colloquialHint": {
+        "zhHK": "黃燈亮起嗰陣，車輛未過停車白線就要停；已經過咗線就可以繼續行。衝紅燈即刻大剔肥佬！",
+        "en": "On amber, stop if you have not yet crossed the stop line; once past it you may continue. Running a red light is an immediate serious fault."
+      },
+      "allowedSeverities": ["serious"],
+      "defaultSeverity": "serious",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引（交通標誌／交通燈號）：燈號由綠轉黃時，車輛未越過停車白線須停車；已越過則可繼續前進。衝紅燈屬違反法例，列為嚴重錯誤。",
+        "en": "TD guide (Traffic Signs / Traffic Lights): when the light turns amber, stop if the vehicle has not reached the stop line; if it has already passed the line it may continue. Running a red light violates the law and is serious."
+      }
+    },
+    {
+      "itemId": "TD553-C-04",
+      "tdFormCode": "C4",
+      "part": "partC",
+      "section": "part_c_traffic_controls",
+      "label": {
+        "zhHK": "違例越過雙白線",
+        "en": "Unlawful double white line crossing"
+      },
+      "colloquialHint": {
+        "zhHK": "雙白線係絕對唔可以越過去㗎！扒頭、切線都唔可以越過線，要等交通清咗先至郁。",
+        "en": "Never cross a double white line, even to overtake or change lanes. Wait until it is lawful and safe."
+      },
+      "allowedSeverities": ["serious"],
+      "defaultSeverity": "serious",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "違反道路交通規例之越線行為屬違反法例，依運輸署指引對嚴重錯誤之定義（違反任何法例），列為嚴重錯誤。",
+        "en": "Crossing a double white line unlawfully violates the law. Under the TD guide's definition of serious mistakes (violating any law), this catalog classes it as serious."
+      }
+    },
+    {
+      "itemId": "TD553-C-05",
+      "tdFormCode": "C5",
+      "part": "partC",
+      "section": "part_c_traffic_controls",
+      "label": {
+        "zhHK": "停於黃格路口內",
+        "en": "Stopping inside a yellow box junction"
+      },
+      "colloquialHint": {
+        "zhHK": "前面出口未有位，就唔好駛入黃格；喺黃格入面停咗，即刻大剔肥佬！",
+        "en": "Do not enter a yellow box unless your exit is clear; stopping inside it is an immediate serious fault."
+      },
+      "allowedSeverities": ["serious"],
+      "defaultSeverity": "serious",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "本軟件規則（docs/PRD.md §5）：停於黃格路口內屬即時嚴重錯誤。此為本軟件規格，並非運輸署指引之明文條文。",
+        "en": "Project rule (docs/PRD.md §5): stopping inside a yellow box junction is an instant serious fault. This is the project specification rather than explicit TD guide wording."
+      }
+    },
+    {
+      "itemId": "TD553-C-06",
+      "tdFormCode": "C6",
+      "part": "partC",
+      "section": "part_c_hazards",
+      "label": {
+        "zhHK": "斑馬線未有停車讓行人",
+        "en": "Failure to yield at a zebra crossing"
+      },
+      "colloquialHint": {
+        "zhHK": "見到行人企喺斑馬線或者準備過馬路，就要停車俾行人先，唔可以照行，即刻大剔肥佬！",
+        "en": "Stop for pedestrians who are on or about to enter a zebra crossing; driving on is an immediate serious fault."
+      },
+      "allowedSeverities": ["serious"],
+      "defaultSeverity": "serious",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引：接近斑馬線、行人時，車速要作出適當調整。未有讓行人先行屬違反交通規例，本軟件列為嚴重錯誤。",
+        "en": "TD guide: adjust speed when approaching zebra crossings and pedestrians. Failing to yield to pedestrians breaches traffic regulations; this catalog classes it as serious."
+      }
+    },
+    {
+      "itemId": "TD553-C-07",
+      "tdFormCode": "C7",
+      "part": "partC",
+      "section": "part_c_traffic_controls",
+      "label": {
+        "zhHK": "無依從「停」或「讓」標誌／路面標記",
+        "en": "Ignoring STOP or Give Way signs or road markings"
+      },
+      "colloquialHint": {
+        "zhHK": "見到「停」字牌一定要完全停定；「讓」字牌就要讓先，唔好以為慢慢駛過就得！",
+        "en": "At a STOP sign come to a complete stop; at a Give Way sign yield to traffic with priority. Creeping through is not acceptable."
+      },
+      "allowedSeverities": ["serious"],
+      "defaultSeverity": "serious",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引（迴旋處和路口）：考生須留意「讓路」和「停車」標誌，並讓路給有優先使用權的車輛。無依從「停」或「讓」標誌屬違反法例，列為嚴重錯誤。",
+        "en": "TD guide (Roundabouts and Junctions): observe the Give Way and Stop signs and yield to vehicles with priority. Ignoring them breaches the law and is serious."
+      }
+    },
+    {
+      "itemId": "TD553-C-08",
+      "tdFormCode": "C8",
+      "part": "partC",
+      "section": "part_c_traffic_controls",
+      "label": {
+        "zhHK": "違例駛入巴士專線",
+        "en": "Unauthorized entry into a bus-only lane"
+      },
+      "colloquialHint": {
+        "zhHK": "巴士專線淨係俾巴士用㗎，唔係你嘅行車線，駛入去即刻大剔！",
+        "en": "Bus-only lanes are for buses. Driving into one is an immediate serious fault."
+      },
+      "allowedSeverities": ["serious"],
+      "defaultSeverity": "serious",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "駛入巴士專線屬違反交通標誌或路面標記，即違例行為，依運輸署指引「違反任何法例」原則，列為嚴重錯誤。",
+        "en": "Entering a bus-only lane against signs or road markings is an unlawful act. Following the TD guide's principle that breaking the law is serious, this catalog classes it as serious."
+      }
+    },
+    {
+      "itemId": "TD553-C-09",
+      "tdFormCode": "C9",
+      "part": "partC",
+      "section": "part_c_positioning",
+      "label": {
+        "zhHK": "安全距離及車門區域（死車及行人）",
+        "en": "Door-zone and safe-passing clearance (double-parked cars and pedestrians)"
+      },
+      "colloquialHint": {
+        "zhHK": "遇到死車或者有行人企喺車門旁邊，要留夠安全距離（大約一米車門位），唔好貼住佢哋行過，亦唔好逼到對面車要急踩腳掣。",
+        "en": "Pass double-parked cars and pedestrians with a safe margin of about 1 m; do not squeeze past or force oncoming traffic to brake hard."
+      },
+      "allowedSeverities": ["minor", "serious"],
+      "defaultSeverity": "minor",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引（判斷車距、超越）：超越物體或停車時，車輛和物體間要保持一定的安全距離；避免在停留不動的車輛或障礙物後停車。約一米車門區域為本軟件規格（見 docs/PRD.md §5）。",
+        "en": "TD guide (Judging Car Distance and Overtaking): keep a safe distance from objects when overtaking or stopping, and avoid stopping behind stationary vehicles or obstacles. The approximately 1 m door-zone clearance is a project specification (docs/PRD.md §5)."
+      }
+    },
+    {
+      "itemId": "TD553-C-10",
+      "tdFormCode": "C10",
+      "part": "partC",
+      "section": "part_c_positioning",
+      "label": {
+        "zhHK": "行車線選擇及轉彎位置",
+        "en": "Lane selection and turning position"
+      },
+      "colloquialHint": {
+        "zhHK": "轉彎要睇準行車線，唔好切角切得太大，都唔好闊到撞石壆或者駛上行人路。",
+        "en": "Choose the right lane early and take turns on the correct track: do not cut corners too wide, touch the kerb or mount the pavement."
+      },
+      "allowedSeverities": ["minor", "serious"],
+      "defaultSeverity": "minor",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引（行車線、迴旋處和路口）：考生應將車輛常靠左行駛，及早選定轉左、轉右或前駛的行車線；轉彎時車輛不得觸及渠邊石壆或駛上行人道，並須在正確的行車線上行駛。",
+        "en": "TD guide (Traffic Lanes; Roundabouts and Junctions): keep to the left, select the correct lane early; when turning, the vehicle must not touch the kerb or run onto the pavement and must stay on the correct lane."
+      }
+    },
+    {
+      "itemId": "TD553-C-11",
+      "tdFormCode": "C11",
+      "part": "partC",
+      "section": "part_c_speed_control",
+      "label": {
+        "zhHK": "超速行駛",
+        "en": "Speeding"
+      },
+      "colloquialHint": {
+        "zhHK": "限速幾多就揸幾多，超少少就記小剔，超得太多即刻大剔肥佬㗎！",
+        "en": "Keep to the speed limit: slight excess is a minor fault; significant excess is serious."
+      },
+      "allowedSeverities": ["minor", "serious"],
+      "defaultSeverity": "minor",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引（駕駛操作及車速控制）：如果前路無阻、情況安全，應配合波檔儘快將車速提升至合理速度，但不能超速。超速程度之輕重按實際情況評定。",
+        "en": "TD guide (Driving Manoeuvres and Control of Speed): when the road ahead is clear and safe, accelerate to a reasonable speed but never exceed the speed limit. Severity depends on the circumstances."
+      }
+    },
+    {
+      "itemId": "TD553-C-12",
+      "tdFormCode": "C12",
+      "part": "partC",
+      "section": "part_c_speed_control",
+      "label": {
+        "zhHK": "車速過慢阻礙交通",
+        "en": "Underspeeding or obstructing traffic"
+      },
+      "colloquialHint": {
+        "zhHK": "路面情況允許嘅話要升波提速，唔好慢慢吞吞阻住後面車，亦唔好成日用一波、二波慢駛。",
+        "en": "When conditions allow, change up and speed up; do not crawl and hold up traffic, or keep to first and second gear at low speed."
+      },
+      "allowedSeverities": ["minor", "serious"],
+      "defaultSeverity": "minor",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引（駕駛操作及車速控制）：在正常交通情況下，考生不應經常使用一、二波及低速行車；避免車速過慢引致交通擠塞或減低交通流量。",
+        "en": "TD guide (Driving Manoeuvres and Control of Speed): under normal traffic conditions do not frequently use first or second gear or drive only at low speed; avoid slow driving that causes congestion or reduces traffic flow."
+      }
+    },
+    {
+      "itemId": "TD553-C-13",
+      "tdFormCode": "C13",
+      "part": "partC",
+      "section": "part_c_speed_control",
+      "label": {
+        "zhHK": "空波滑行、制動及轉波控制",
+        "en": "Braking, gear control and neutral coasting"
+      },
+      "colloquialHint": {
+        "zhHK": "未需要就唔好空波滑行（即係脫咗波滑落嚟），減速要用腳掣慢慢踩，轉波要配合車速。",
+        "en": "Avoid neutral coasting (sliding in neutral). Slow down by pressing the footbrake gently, and match gear changes to your speed."
+      },
+      "allowedSeverities": ["minor", "serious"],
+      "defaultSeverity": "minor",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引（駕駛操作及車速控制）：應留意車速控制和波檔的配合，並妥善配合油門及腳掣操作。空波滑行（脫檔滑行）屬本項目。",
+        "en": "TD guide (Driving Manoeuvres and Control of Speed): match speed control with gear selection and coordinate the accelerator and footbrake. Neutral coasting falls under this item."
+      }
+    },
+    {
+      "itemId": "TD553-C-14",
+      "tdFormCode": "C14",
+      "part": "partC",
+      "section": "part_c_speed_control",
+      "label": {
+        "zhHK": "跟車太貼",
+        "en": "Tailgating or unsafe following distance"
+      },
+      "colloquialHint": {
+        "zhHK": "跟車要保持兩秒距離，唔好貼住前車車尾行，跟得太貼就記剔。",
+        "en": "Keep a two-second gap behind the car in front; tailgating gets marked."
+      },
+      "allowedSeverities": ["minor", "serious"],
+      "defaultSeverity": "minor",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引（判斷車距）：考生應經常留心與前車保持適當距離，並緊記兩秒距程行車守則。",
+        "en": "TD guide (Judging Car Distance): always keep a safe distance from the car ahead and follow the two-second rule."
+      }
+    },
+    {
+      "itemId": "TD553-C-15",
+      "tdFormCode": "C15",
+      "part": "partC",
+      "section": "part_c_hazards",
+      "label": {
+        "zhHK": "對路面突發情況反應不足",
+        "en": "Insufficient response to sudden hazards"
+      },
+      "colloquialHint": {
+        "zhHK": "路面有咩突發嘢（例如小朋友突然衝出嚟、車突然切入）都要睇住，見到嘢即刻減速，唔好等到最尾先至反應。",
+        "en": "Watch for sudden hazards such as a child darting out or a car cutting in. Slow down as soon as you spot one; do not react at the last second."
+      },
+      "allowedSeverities": ["minor", "serious"],
+      "defaultSeverity": "minor",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引（對危險之警覺）：考生應不斷觀察道路情況，例如道路標誌、路旁停泊的車輛、過路行人、路口、路面情況之轉變及突發事件等，作出適當反應。",
+        "en": "TD guide (Being Alert to Danger): constantly observe the road, including signs, parked vehicles, pedestrians, junctions and sudden events, and respond appropriately."
+      }
+    },
+    {
+      "itemId": "TD553-C-16",
+      "tdFormCode": "C16",
+      "part": "partC",
+      "section": "part_c_examiner_action",
+      "label": {
+        "zhHK": "考牌主任採取介入行動或發生碰撞",
+        "en": "Examiner intervention or collision"
+      },
+      "colloquialHint": {
+        "zhHK": "考牌主任一旦要搶腳掣或者搶軚，又或者撞咗車、撞到人，即刻大剔肥佬。",
+        "en": "If the examiner has to take over the brake or the steering, or a collision happens, it is an immediate serious fault."
+      },
+      "allowedSeverities": ["serious"],
+      "defaultSeverity": "serious",
+      "escalateAtMinorCount": 3,
+      "applicableClasses": ["1A", "1", "2", "2A"],
+      "instantFailOnSerious": true,
+      "ruleNotes": {
+        "zhHK": "運輸署指引（危險駕駛／控制力不足）：考生作出危險駕駛或對車輛控制力不足時，考牌主任有權終止考試；如遇緊急事故，考牌主任可按個別情況停車。考牌主任介入或發生碰撞列為嚴重錯誤。",
+        "en": "TD guide (Dangerous Driving / Inadequate Control): the examiner may end the test if the candidate drives dangerously or shows inadequate control, and may stop the vehicle in an emergency. Examiner intervention or a collision is classed as serious."
+      }
+    }
+  ]
+}

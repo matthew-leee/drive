@@ -1,0 +1,43 @@
+{
+  "fixtureId": "combined-part-b-pass-part-c-fail",
+  "description": "Combined exam: candidate passes Part B with 1 minor fault but fails Part C by stopping inside a Yellow Box -> PART_B_PASS_PART_C_FAIL (Part B pass retained).",
+  "examMode": "mock_combined",
+  "vehicleClass": "1A",
+  "partBObservations": [
+    {
+      "eventId": "b-evt-1",
+      "itemId": "TD553-B-05",
+      "severity": "minor",
+      "timestampMs": 30000,
+      "simTick": 1800,
+      "worldPosition": { "x": -4.0, "y": 0.0, "z": -20.0 },
+      "speedKph": 6.0
+    }
+  ],
+  "partCObservations": [
+    {
+      "eventId": "c-evt-1",
+      "itemId": "TD553-C-05",
+      "severity": "serious",
+      "timestampMs": 240000,
+      "simTick": 14400,
+      "worldPosition": { "x": 120.0, "y": 0.0, "z": -340.0 },
+      "speedKph": 0
+    }
+  ],
+  "expected": {
+    "resultState": "PART_B_PASS_PART_C_FAIL",
+    "partB": {
+      "passed": true,
+      "minorCount": 1,
+      "seriousCount": 0,
+      "escalatedItemIds": []
+    },
+    "partC": {
+      "passed": false,
+      "minorCount": 0,
+      "seriousCount": 1,
+      "escalatedItemIds": []
+    }
+  }
+}

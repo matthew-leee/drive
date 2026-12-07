@@ -1,0 +1,49 @@
+{
+  "fixtureId": "different-items-3x-no-escalation",
+  "description": "3 minor faults across 3 DIFFERENT itemIds within the SAME section (part_b_control) must NOT escalate and must PASS Part B.",
+  "examMode": "mock_part_b",
+  "vehicleClass": "1",
+  "partBObservations": [
+    {
+      "eventId": "evt-1",
+      "itemId": "TD553-B-07",
+      "severity": "minor",
+      "timestampMs": 10000,
+      "simTick": 600,
+      "worldPosition": { "x": 1.0, "y": 0.0, "z": -5.0 },
+      "speedKph": 0
+    },
+    {
+      "eventId": "evt-2",
+      "itemId": "TD553-B-09",
+      "severity": "minor",
+      "timestampMs": 22000,
+      "simTick": 1320,
+      "worldPosition": { "x": 3.0, "y": 0.0, "z": -8.0 },
+      "speedKph": 0
+    },
+    {
+      "eventId": "evt-3",
+      "itemId": "TD553-B-10",
+      "severity": "minor",
+      "timestampMs": 36000,
+      "simTick": 2160,
+      "worldPosition": { "x": 4.0, "y": 0.0, "z": -14.0 },
+      "speedKph": 4.5
+    }
+  ],
+  "expected": {
+    "resultState": "PART_B_PASS",
+    "partB": {
+      "passed": true,
+      "minorCount": 3,
+      "seriousCount": 0,
+      "escalatedItemIds": [],
+      "minorCountByItemId": {
+        "TD553-B-07": 1,
+        "TD553-B-09": 1,
+        "TD553-B-10": 1
+      }
+    }
+  }
+}

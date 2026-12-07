@@ -1,0 +1,45 @@
+{
+  "fixtureId": "same-item-3x-escalation",
+  "description": "3 minor faults on the exact same TD 553 itemId (TD553-B-07 dry steering) must escalate to serious and fail Part B.",
+  "examMode": "mock_part_b",
+  "vehicleClass": "1A",
+  "partBObservations": [
+    {
+      "eventId": "evt-1",
+      "itemId": "TD553-B-07",
+      "severity": "minor",
+      "timestampMs": 12000,
+      "simTick": 720,
+      "worldPosition": { "x": 2.0, "y": 0.0, "z": -10.0 },
+      "speedKph": 0
+    },
+    {
+      "eventId": "evt-2",
+      "itemId": "TD553-B-07",
+      "severity": "minor",
+      "timestampMs": 28000,
+      "simTick": 1680,
+      "worldPosition": { "x": 2.1, "y": 0.0, "z": -11.5 },
+      "speedKph": 0
+    },
+    {
+      "eventId": "evt-3",
+      "itemId": "TD553-B-07",
+      "severity": "minor",
+      "timestampMs": 45000,
+      "simTick": 2700,
+      "worldPosition": { "x": 2.1, "y": 0.0, "z": -12.0 },
+      "speedKph": 0
+    }
+  ],
+  "expected": {
+    "resultState": "PART_B_FAIL",
+    "partB": {
+      "passed": false,
+      "minorCount": 3,
+      "seriousCount": 1,
+      "escalatedItemIds": ["TD553-B-07"],
+      "minorCountByItemId": { "TD553-B-07": 3 }
+    }
+  }
+}

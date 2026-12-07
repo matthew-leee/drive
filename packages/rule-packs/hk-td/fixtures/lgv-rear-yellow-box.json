@@ -1,0 +1,33 @@
+{
+  "fixtureId": "lgv-rear-yellow-box",
+  "description": "Class 2 LGV 1.0m rear yellow stopping box (TD553-B-03): rear bumper depth in [0.0, 1.0] passes; <0 (overhang past end line) or >1.0 (stopped too far forward) fails.",
+  "itemId": "TD553-B-03",
+  "examMode": "mock_part_b",
+  "vehicleClass": "2",
+  "cases": [
+    {
+      "caseId": "clean-inside-box-0.45m",
+      "rearDepthMeters": 0.45,
+      "expectedSeverity": null,
+      "expectedResultState": "PART_B_PASS"
+    },
+    {
+      "caseId": "edge-inside-box-1.00m",
+      "rearDepthMeters": 1.0,
+      "expectedSeverity": null,
+      "expectedResultState": "PART_B_PASS"
+    },
+    {
+      "caseId": "too-far-forward-1.05m",
+      "rearDepthMeters": 1.05,
+      "expectedSeverity": "serious",
+      "expectedResultState": "PART_B_FAIL"
+    },
+    {
+      "caseId": "overhang-past-rear-line-neg0.08m",
+      "rearDepthMeters": -0.08,
+      "expectedSeverity": "serious",
+      "expectedResultState": "PART_B_FAIL"
+    }
+  ]
+}
