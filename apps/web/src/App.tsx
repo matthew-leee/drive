@@ -1,6 +1,5 @@
 import { ProceduralAudioEngine } from '@hk-drive/audio-engine';
 import {
-  DEFAULT_NON_OFFICIAL_DISCLAIMER,
   PHASE1_VEHICLE_SPECS,
   decodeTelemetryFromBuffer,
   type CameraMode,
@@ -12,7 +11,13 @@ import {
   type PhysicsWorkerResponse,
   type TurnSignalState,
   type VehicleArchetypeId,
+  type YellowSheetReport,
 } from '@hk-drive/contracts';
+import {
+  PartBRuleEngine,
+  spawnPresetToStation,
+  type PartBEngineRunStatus,
+} from '@hk-drive/rule-pack-hk-td';
 import {
   UnifiedInputHub,
   type DiscreteInputState,
@@ -43,6 +48,18 @@ import {
   type HudClusterId,
   type HudLayout,
 } from './hud/hudLayoutStore.js';
+import {
+  getStationStats,
+  loadMicroDrillState,
+  recordDrillAttempt,
+  recordRetryLatency,
+  saveMicroDrillState,
+  type MicroDrillState,
+} from './hud/microDrillStore.js';
+import { WorkerEpochGuard } from './hud/workerEpochGuard.js';
+import { HK_UI_DICTIONARY, pickText, type AppLocale } from './i18n/dictionary.js';
+import { loadLocale, saveLocale, toggleLocale } from './i18n/localeStore.js';
+import { YellowSheetModal } from './components/YellowSheetModal.js';
 import { createDrivingScene, type DrivingSceneHandle } from './scene/createDrivingScene.js';
 
 const VEHICLE_OPTIONS: readonly VehicleArchetypeId[] = [
@@ -62,26 +79,18 @@ const SPAWN_OPTIONS: readonly PartBSpawnPresetId[] = [
   'slope_start',
 ];
 
-const CAMERA_OPTIONS: readonly { readonly id: CameraMode; readonly label: string }[] = [
-  { id: 'cockpit', label: 'Cockpit' },
-  { id: 'chase', label: 'Chase' },
-  { id: 'topDown', label: 'Top-Down' },
+const CAMERA_OPTIONS: readonly CameraMode[] = ['cockpit', 'chase', 'topDown'];
+
+const EXAM_OPTIONS: readonly ExamMode[] = [
+  'guided',
+  'micro_drill',
+  'mock_part_b',
+  'mock_part_c',
+  'mock_combined',
+  'free_drive',
 ];
 
-const EXAM_OPTIONS: readonly { readonly id: ExamMode; readonly label: string }[] = [
-  { id: 'guided', label: 'Guided' },
-  { id: 'micro_drill', label: 'Micro Drill' },
-  { id: 'mock_part_b', label: 'Mock Part B' },
-  { id: 'mock_part_c', label: 'Mock Part C' },
-  { id: 'mock_combined', label: 'Mock Combined' },
-  { id: 'free_drive', label: 'Free Drive' },
-];
-
-const STEERING_MODE_OPTIONS: readonly { readonly id: TouchSteeringMode; readonly label: string }[] = [
-  { id: 'wheel', label: 'Wheel' },
-  { id: 'gyro', label: 'Gyro' },
-  { id: 'buttons', label: 'Buttons' },
-];
+const STEERING_MODE_OPTIONS: readonly TouchSteeringMode[] = ['wheel', 'gyro', 'buttons'];
 
 const AUTO_GEARS: readonly GearPosition[] = ['P', 'R', 'N', 'D'];
 const MANUAL_GEARS: readonly GearPosition[] = ['R', 'N', '1', '2', '3', '4', '5'];
@@ -154,6 +163,17 @@ export function App() {
   const soakSummaryRef = useRef<HTMLDivElement | null>(null);
 
   const vehicleIdRef = useRef<VehicleArchetypeId>('hatchback_1a');
+  const examModeRef = useRef<ExamMode>('guided');
+  const spawnIdRef = useRef<PartBSpawnPresetId>('free_yard');
+  const engineRef = useRef<PartBRuleEngine | null>(null);
+  const epochGuardRef = useRef<WorkerEpochGuard>(new WorkerEpochGuard());
+  const retryStartMsRef = useRef<number | null>(null);
+  const latestSimTimestampMsRef = useRef<number>(0);
+  const finalizedReportRef = useRef<YellowSheetReport | null>(null);
+  const modalOpenRef = useRef<boolean>(false);
+  const localeRef = useRef<AppLocale>(loadLocale());
+  const microDrillRef = useRef<MicroDrillState>(loadMicroDrillState());
+  const prevEngineStatusRef = useRef<PartBEngineRunStatus>('in_progress');
   const hapticTierRef = useRef<HapticClutchBridge['tier']>('audio_visual_only');
   const throttlePointerIdRef = useRef<number | null>(null);
   const brakePointerIdRef = useRef<number | null>(null);
@@ -189,10 +209,53 @@ export function App() {
   const [selectedCluster, setSelectedCluster] = useState<HudClusterId | null>(null);
   const [hudLayout, setHudLayout] = useState<HudLayout>(() => loadHudLayout());
   const [guidedOverlaysEnabled, setGuidedOverlaysEnabled] = useState<boolean>(false);
+  const [locale, setLocale] = useState<AppLocale>(() => localeRef.current);
+  const [microDrillState, setMicroDrillState] = useState<MicroDrillState>(() => microDrillRef.current);
+  const [examHudSummary, setExamHudSummary] = useState<{
+    readonly minorCount: number;
+    readonly seriousCount: number;
+    readonly status: PartBEngineRunStatus;
+  }>({ minorCount: 0, seriousCount: 0, status: 'in_progress' });
+  const [yellowSheetReport, setYellowSheetReport] = useState<YellowSheetReport | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     hudLayoutRef.current = hudLayout;
   }, [hudLayout]);
+
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
+
+  useEffect(() => {
+    examModeRef.current = examMode;
+  }, [examMode]);
+
+  useEffect(() => {
+    spawnIdRef.current = spawnId;
+  }, [spawnId]);
+
+  useEffect(() => {
+    vehicleIdRef.current = vehicleId;
+  }, [vehicleId]);
+
+  useEffect(() => {
+    microDrillRef.current = microDrillState;
+  }, [microDrillState]);
+
+  useEffect(() => {
+    modalOpenRef.current = yellowSheetReport !== null;
+  }, [yellowSheetReport]);
+
+  useEffect(() => {
+    if (!toast) {
+      return;
+    }
+    const timer = window.setTimeout(() => setToast(null), 4000);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [toast]);
 
   useEffect(() => {
     const container = canvasHostRef.current;
@@ -247,6 +310,13 @@ export function App() {
     window.addEventListener('pointerdown', unlockAudio);
     window.addEventListener('keydown', unlockAudio);
 
+    engineRef.current = new PartBRuleEngine({
+      examMode: examModeRef.current,
+      vehicleSpec: PHASE1_VEHICLE_SPECS[vehicleIdRef.current],
+      station: spawnPresetToStation(spawnIdRef.current),
+    });
+    prevEngineStatusRef.current = 'in_progress';
+
     let sceneHandle: DrivingSceneHandle | null = null;
     try {
       sceneHandle = createDrivingScene(container, 'hatchback_1a', {
@@ -283,10 +353,16 @@ export function App() {
           }
         },
         onGlanceEvent: (evt: GlanceObservationEvent) => {
+          // Stamp verified glances onto the physics worker simulation clock domain
+          engineRef.current?.recordGlance(evt, latestSimTimestampMsRef.current);
           if (glanceFeedbackRef.current) {
+            const dirText =
+              evt.direction === 'left'
+                ? pickText(HK_UI_DICTIONARY.hud.glanceLeft, localeRef.current)
+                : pickText(HK_UI_DICTIONARY.hud.glanceRight, localeRef.current);
             glanceFeedbackRef.current.textContent =
-              `Glance ${evt.direction.toUpperCase()}: ${evt.peakYawDeg.toFixed(0)}° ` +
-              `(${evt.durationMs.toFixed(0)}ms) ${evt.verified ? '✓ VERIFIED' : '✗ TOO BRIEF'}`;
+              `${dirText} ${evt.peakYawDeg.toFixed(0)}° ` +
+              `(${evt.durationMs.toFixed(0)}ms) ${evt.verified ? '✓' : '✗'}`;
           }
         },
       });
@@ -312,12 +388,16 @@ export function App() {
 
     worker.onmessage = (event: MessageEvent<PhysicsWorkerResponse>) => {
       const msg = event.data;
-      if (msg.type === 'ready') {
-        setWorkerStatus(`Rapier3D ${msg.fixedHz} Hz Ready`);
-        return;
-      }
       if (msg.type === 'error') {
         setWorkerStatus(`Physics Error: ${msg.message}`);
+        return;
+      }
+      // Drop any in-flight stale telemetry/haptic/ready messages from before an instant retry or vehicle/spawn reset
+      if (!epochGuardRef.current.accepts(msg.resetEpoch)) {
+        return;
+      }
+      if (msg.type === 'ready') {
+        setWorkerStatus(`Rapier3D ${msg.fixedHz} Hz Ready`);
         return;
       }
       if (msg.type === 'haptic') {
@@ -325,6 +405,18 @@ export function App() {
         return;
       }
 
+      // Measure true end-to-end retry latency: click -> worker reset -> first fresh telemetry frame
+      if (retryStartMsRef.current !== null) {
+        const trueRetryMs = Math.max(0, performance.now() - retryStartMsRef.current);
+        retryStartMsRef.current = null;
+        const station = spawnPresetToStation(spawnIdRef.current);
+        const nextState = recordRetryLatency(microDrillRef.current, station, trueRetryMs);
+        microDrillRef.current = nextState;
+        setMicroDrillState(nextState);
+        saveMicroDrillState(nextState);
+      }
+
+      latestSimTimestampMsRef.current = msg.timestampMs;
       const snapshot = decodeTelemetryFromBuffer(msg.buffer);
       const gear = msg.gear ?? lastGearRef.current;
       sceneHandleRef.current?.updateTelemetry({
@@ -336,6 +428,86 @@ export function App() {
         signal: lastSignalRef.current,
       });
 
+      // PartBRuleEngine step: imperative, zero 60 Hz React re-renders.
+      // Skip Part B evaluation while in mock_part_c (Part C engine lands in Milestone 1).
+      const engineResult =
+        examModeRef.current === 'mock_part_c'
+          ? undefined
+          : engineRef.current?.step({
+              timestampMs: msg.timestampMs,
+              simTick: snapshot.tick,
+              pose: snapshot.pose,
+              speedMps: snapshot.speedMps,
+              speedKph: snapshot.speedKph,
+              gear,
+              steerAngleRad: snapshot.steerAngleRad,
+              handbrakeEngaged: snapshot.handbrakeEngaged,
+              stalled: snapshot.stalled,
+              signal: lastSignalRef.current,
+              slopeGradeRatio: snapshot.slopeGradeRatio,
+              rollbackMeters: snapshot.rollbackMeters,
+            });
+      if (engineResult) {
+        const engineSnapshot = engineResult.snapshot;
+        const prevStatus = prevEngineStatusRef.current;
+        const statusChanged = engineSnapshot.status !== prevStatus;
+        const hasDiscreteChange =
+          engineResult.newFaults.length > 0 ||
+          engineResult.newlyCompletedStation !== null ||
+          statusChanged;
+        if (hasDiscreteChange) {
+          prevEngineStatusRef.current = engineSnapshot.status;
+          setExamHudSummary({
+            minorCount: engineSnapshot.minorCount,
+            seriousCount: engineSnapshot.seriousCount,
+            status: engineSnapshot.status,
+          });
+          if (engineResult.newFaults.length > 0) {
+            const latest = engineResult.newFaults[engineResult.newFaults.length - 1];
+            if (latest) {
+              const badge =
+                latest.severity === 'serious'
+                  ? pickText(HK_UI_DICTIONARY.topbar.seriousShort, localeRef.current)
+                  : pickText(HK_UI_DICTIONARY.topbar.minorShort, localeRef.current);
+              setToast(`${badge}: ${pickText(latest.detail, localeRef.current)}`);
+            }
+          }
+          const mode = examModeRef.current;
+          const isPartBExamMode =
+            mode === 'mock_part_b' || mode === 'mock_combined' || mode === 'micro_drill';
+          if (
+            isPartBExamMode &&
+            prevStatus === 'in_progress' &&
+            (engineSnapshot.status === 'passed' || engineSnapshot.status === 'failed')
+          ) {
+            const report = engineRef.current?.finalize();
+            if (report) {
+              finalizedReportRef.current = report;
+              setYellowSheetReport(report);
+              const passed = engineSnapshot.status === 'passed';
+              // Only record micro-drill attempts into the micro-drill streak store (never pollute with Mock Exams)
+              if (mode === 'micro_drill') {
+                const station = spawnPresetToStation(spawnIdRef.current);
+                const nextState = recordDrillAttempt(microDrillRef.current, station, passed);
+                microDrillRef.current = nextState;
+                setMicroDrillState(nextState);
+                saveMicroDrillState(nextState);
+              }
+              setToast(
+                pickText(
+                  passed
+                    ? HK_UI_DICTIONARY.microDrill.passToast
+                    : HK_UI_DICTIONARY.microDrill.failToast,
+                  localeRef.current,
+                ),
+              );
+            }
+          }
+        } else if (engineSnapshot.status !== prevEngineStatusRef.current) {
+          prevEngineStatusRef.current = engineSnapshot.status;
+        }
+      }
+
       // All 60 Hz visuals below are imperative ref updates only (no setState).
       if (speedRef.current) {
         speedRef.current.textContent = snapshot.speedKph.toFixed(1);
@@ -346,8 +518,8 @@ export function App() {
         rpmFillRef.current.style.width = `${(rpmFrac * 100).toFixed(1)}%`;
       }
       if (gearStallRef.current) {
-        const stallBadge = snapshot.stalled ? ' STALL' : '';
-        const hbBadge = snapshot.handbrakeEngaged ? ' HB' : '';
+        const stallBadge = snapshot.stalled ? ` ${pickText(HK_UI_DICTIONARY.hud.stallBadge, localeRef.current)}` : '';
+        const hbBadge = snapshot.handbrakeEngaged ? ` ${pickText(HK_UI_DICTIONARY.hud.hbBadge, localeRef.current)}` : '';
         gearStallRef.current.textContent = `${gear}${stallBadge}${hbBadge}`;
       }
       if (steeringWheelVisualRef.current) {
@@ -397,10 +569,12 @@ export function App() {
       });
     };
 
+    const initEpoch = epochGuardRef.current.advance();
     const initMsg: PhysicsWorkerRequest = {
       type: 'init',
       vehicleSpecId: 'hatchback_1a',
       spawn: PART_B_SPAWN_PRESETS.free_yard.spawn,
+      resetEpoch: initEpoch,
     };
     worker.postMessage(initMsg);
 
@@ -410,7 +584,11 @@ export function App() {
       const nowMs = performance.now();
       const dtSec = Math.min(Math.max((nowMs - lastInputMs) / 1000, 0.001), 0.05);
       lastInputMs = nowMs;
-      const frame = hub.sample(dtSec, nowMs);
+      const rawFrame = hub.sample(dtSec, nowMs);
+      // Hold vehicle stationary while the Yellow Sheet modal dialog is open so keyboard navigation does not drive behind it
+      const frame = modalOpenRef.current
+        ? { ...rawFrame, steer: 0, throttle: 0, brake: 1, horn: false, glance: 'center' as const }
+        : rawFrame;
       lastThrottleRef.current = frame.throttle;
       lastBrakeRef.current = frame.brake;
       lastHornRef.current = frame.horn;
@@ -454,47 +632,136 @@ export function App() {
       workerRef.current = null;
       sceneHandleRef.current?.dispose();
       sceneHandleRef.current = null;
+      engineRef.current = null;
     };
   }, []);
 
   const handleSelectVehicle = (nextId: VehicleArchetypeId) => {
     vehicleIdRef.current = nextId;
-    const preset = PART_B_SPAWN_PRESETS[spawnId];
+    const preset = PART_B_SPAWN_PRESETS[spawnIdRef.current];
+    const nextEpoch = epochGuardRef.current.advance();
+    latestSimTimestampMsRef.current = 0;
+    finalizedReportRef.current = null;
+    retryStartMsRef.current = null;
     setVehicleId(nextId);
     hubRef.current?.resetForVehicle(nextId, preset.recommendedHandbrake);
     sceneHandleRef.current?.setVehicleSpec(nextId);
     workerRef.current?.postMessage({
       type: 'set_vehicle',
       vehicleSpecId: nextId,
-    } satisfies PhysicsWorkerRequest);
-    workerRef.current?.postMessage({
-      type: 'reset',
       spawn: preset.spawn,
+      resetEpoch: nextEpoch,
     } satisfies PhysicsWorkerRequest);
+    engineRef.current?.reset({
+      examMode: examModeRef.current,
+      vehicleSpec: PHASE1_VEHICLE_SPECS[nextId],
+      station: spawnPresetToStation(spawnIdRef.current),
+    });
+    prevEngineStatusRef.current = 'in_progress';
+    setExamHudSummary({ minorCount: 0, seriousCount: 0, status: 'in_progress' });
+    setYellowSheetReport(null);
+    setToast(null);
   };
 
   const handleSelectSpawn = (nextSpawnId: PartBSpawnPresetId) => {
+    spawnIdRef.current = nextSpawnId;
     const preset = PART_B_SPAWN_PRESETS[nextSpawnId];
+    const nextEpoch = epochGuardRef.current.advance();
+    latestSimTimestampMsRef.current = 0;
+    finalizedReportRef.current = null;
+    retryStartMsRef.current = null;
     setSpawnId(nextSpawnId);
-    hubRef.current?.resetForVehicle(vehicleId, preset.recommendedHandbrake);
+    hubRef.current?.resetForVehicle(vehicleIdRef.current, preset.recommendedHandbrake);
     workerRef.current?.postMessage({
       type: 'reset',
       spawn: preset.spawn,
+      resetEpoch: nextEpoch,
     } satisfies PhysicsWorkerRequest);
+    engineRef.current?.reset({
+      examMode: examModeRef.current,
+      vehicleSpec: PHASE1_VEHICLE_SPECS[vehicleIdRef.current],
+      station: spawnPresetToStation(nextSpawnId),
+    });
+    prevEngineStatusRef.current = 'in_progress';
+    setExamHudSummary({ minorCount: 0, seriousCount: 0, status: 'in_progress' });
+    setYellowSheetReport(null);
+    setToast(null);
   };
 
   const handleSelectExamMode = (nextMode: ExamMode) => {
+    examModeRef.current = nextMode;
+    finalizedReportRef.current = null;
     setExamMode(nextMode);
     const effectiveCamera = sceneHandleRef.current?.setExamMode(nextMode) ?? 'cockpit';
     setCameraMode(effectiveCamera);
     if (!areGuidedOverlaysAllowed(nextMode)) {
       setGuidedOverlaysEnabled(false);
     }
+    engineRef.current?.reset({
+      examMode: nextMode,
+      vehicleSpec: PHASE1_VEHICLE_SPECS[vehicleIdRef.current],
+      station: spawnPresetToStation(spawnIdRef.current),
+    });
+    prevEngineStatusRef.current = 'in_progress';
+    setExamHudSummary({ minorCount: 0, seriousCount: 0, status: 'in_progress' });
+    setYellowSheetReport(null);
+    setToast(null);
   };
 
   const handleSelectCamera = (nextCam: CameraMode) => {
     const effective = sceneHandleRef.current?.requestCameraMode(nextCam) ?? 'cockpit';
     setCameraMode(effective);
+  };
+
+  const handleToggleLocale = () => {
+    const next = toggleLocale(localeRef.current);
+    localeRef.current = next;
+    setLocale(next);
+    saveLocale(next);
+  };
+
+  const handleSelectLocale = (next: AppLocale) => {
+    localeRef.current = next;
+    setLocale(next);
+    saveLocale(next);
+  };
+
+  const handleInstantRetry = () => {
+    const nextEpoch = epochGuardRef.current.advance();
+    retryStartMsRef.current = performance.now();
+    latestSimTimestampMsRef.current = 0;
+    finalizedReportRef.current = null;
+    const preset = PART_B_SPAWN_PRESETS[spawnIdRef.current];
+    hubRef.current?.resetForVehicle(vehicleIdRef.current, preset.recommendedHandbrake);
+    workerRef.current?.postMessage({
+      type: 'reset',
+      spawn: preset.spawn,
+      resetEpoch: nextEpoch,
+    } satisfies PhysicsWorkerRequest);
+    engineRef.current?.reset({
+      examMode: examModeRef.current,
+      vehicleSpec: PHASE1_VEHICLE_SPECS[vehicleIdRef.current],
+      station: spawnPresetToStation(spawnIdRef.current),
+    });
+    prevEngineStatusRef.current = 'in_progress';
+    setExamHudSummary({ minorCount: 0, seriousCount: 0, status: 'in_progress' });
+    setYellowSheetReport(null);
+    setToast(pickText(HK_UI_DICTIONARY.microDrill.readyToast, localeRef.current));
+  };
+
+  const handleOpenYellowSheet = () => {
+    // Part C evaluator lands in Milestone 1; never fabricate a passing Part C report
+    if (examModeRef.current === 'mock_part_c') {
+      setToast(
+        `${pickText(HK_UI_DICTIONARY.yellowSheet.partCTitle, localeRef.current)}: ${pickText(HK_UI_DICTIONARY.yellowSheet.notEvaluated, localeRef.current)}`,
+      );
+      return;
+    }
+    // Pure read-only peek while driving so opening Yellow Sheet never mutates or ends an in-progress maneuver
+    const report = finalizedReportRef.current ?? engineRef.current?.peekReport();
+    if (report) {
+      setYellowSheetReport(report);
+    }
   };
 
   const handleSelectSteeringMode = (nextMode: TouchSteeringMode) => {
@@ -856,6 +1123,17 @@ export function App() {
 
   const selectedCfg = selectedCluster ? hudLayout[selectedCluster] : null;
 
+  const showExamHud =
+    examMode === 'micro_drill' || examMode === 'mock_part_b' || examMode === 'mock_combined';
+  const microStation = spawnPresetToStation(spawnId);
+  const microStats = getStationStats(microDrillState, microStation);
+  const examStatusBadge =
+    examHudSummary.status === 'passed'
+      ? pickText(HK_UI_DICTIONARY.topbar.passBadge, locale)
+      : examHudSummary.status === 'failed'
+        ? pickText(HK_UI_DICTIONARY.topbar.failBadge, locale)
+        : pickText(HK_UI_DICTIONARY.topbar.inProgressBadge, locale);
+
   return (
     <div className="sim-shell">
       <div
@@ -869,11 +1147,35 @@ export function App() {
 
       <div className="sim-topbar">
         <div className="sim-topbar-pill sim-topbar-left">
-          <span className="sim-brand">學車 · Part B</span>
+          <span className="sim-brand">{pickText(HK_UI_DICTIONARY.brandTitle, locale)}</span>
           <span className="sim-topbar-status">{workerStatus}</span>
           {renderError ? <span className="sim-topbar-error">{renderError}</span> : null}
-          {guidedOverlaysEnabled ? <span className="sim-topbar-badge">Guided</span> : null}
+          {guidedOverlaysEnabled ? (
+            <span className="sim-topbar-badge">{pickText(HK_UI_DICTIONARY.topbar.guided, locale)}</span>
+          ) : null}
           <span className="sim-topbar-badge sim-topbar-haptic" title="Active haptic tier">{hapticTier}</span>
+          {showExamHud ? (
+            <span
+              className="sim-exam-hud"
+              title={pickText(HK_UI_DICTIONARY.topbar.faultsLabel, locale)}
+            >
+              <span className="sim-exam-minor">
+                {pickText(HK_UI_DICTIONARY.topbar.minorShort, locale)} {examHudSummary.minorCount}
+              </span>
+              <span className="sim-exam-serious">
+                {pickText(HK_UI_DICTIONARY.topbar.seriousShort, locale)} {examHudSummary.seriousCount}
+              </span>
+              <span className="sim-exam-status">{examStatusBadge}</span>
+            </span>
+          ) : null}
+          {examMode === 'micro_drill' ? (
+            <span
+              className="sim-micro-pill"
+              title={`${pickText(HK_UI_DICTIONARY.microDrill.streakLabel, locale)} ${microStats.currentStreak} · ${pickText(HK_UI_DICTIONARY.microDrill.passRateLabel, locale)} ${Math.round(microStats.passRatePct)}% · ${pickText(HK_UI_DICTIONARY.microDrill.retryLatencyLabel, locale)} ${microStats.lastRetryLatencyMs === null ? '—' : Math.round(microStats.lastRetryLatencyMs)}ms`}
+            >
+              {microStats.currentStreak}·{Math.round(microStats.passRatePct)}%·{microStats.lastRetryLatencyMs === null ? '—' : Math.round(microStats.lastRetryLatencyMs)}ms
+            </span>
+          ) : null}
         </div>
         <div className="sim-topbar-pill sim-topbar-right">
           <button
@@ -885,7 +1187,7 @@ export function App() {
               handleToggleCustomise();
             }}
           >
-            自訂
+            {pickText(HK_UI_DICTIONARY.topbar.customise, locale)}
           </button>
           <button
             type="button"
@@ -897,12 +1199,43 @@ export function App() {
               handleToggleGuidedOverlays();
             }}
           >
-            Guided {!areGuidedOverlaysAllowed(examMode) ? '🔒' : ''}
+            {pickText(HK_UI_DICTIONARY.topbar.guided, locale)}{!areGuidedOverlaysAllowed(examMode) ? ' 🔒' : ''}
           </button>
           <button
             type="button"
             className="sim-btn sim-btn-slim"
-            aria-label="Open Setup Menu"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              handleOpenYellowSheet();
+            }}
+          >
+            {pickText(HK_UI_DICTIONARY.topbar.yellowSheet, locale)}
+          </button>
+          <button
+            type="button"
+            className="sim-btn sim-btn-slim"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              handleInstantRetry();
+            }}
+          >
+            {pickText(HK_UI_DICTIONARY.topbar.retry, locale)}
+          </button>
+          <button
+            type="button"
+            className="sim-btn sim-btn-slim"
+            aria-label={pickText(HK_UI_DICTIONARY.setup.language, locale)}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              handleToggleLocale();
+            }}
+          >
+            {locale === 'zhHK' ? HK_UI_DICTIONARY.localeNames.en : HK_UI_DICTIONARY.localeNames.zhHK}
+          </button>
+          <button
+            type="button"
+            className="sim-btn sim-btn-slim"
+            aria-label={pickText(HK_UI_DICTIONARY.topbar.setup, locale)}
             data-active={showSetup}
             onClick={(e) => {
               e.currentTarget.blur();
@@ -915,7 +1248,7 @@ export function App() {
         {showSetup ? (
           <div className="sim-setup-popover">
             <div className="sim-setup-row">
-              <span>Vehicle</span>
+              <span>{pickText(HK_UI_DICTIONARY.setup.vehicle, locale)}</span>
               <div className="sim-badge-row">
                 {VEHICLE_OPTIONS.map((id) => (
                   <button
@@ -928,13 +1261,13 @@ export function App() {
                       handleSelectVehicle(id);
                     }}
                   >
-                    {PHASE1_VEHICLE_SPECS[id].classCode} · {id.replace('_', ' ')}
+                    {pickText(PHASE1_VEHICLE_SPECS[id].label, locale)}
                   </button>
                 ))}
               </div>
             </div>
             <div className="sim-setup-row">
-              <span>Spawn</span>
+              <span>{pickText(HK_UI_DICTIONARY.setup.spawn, locale)}</span>
               <div className="sim-badge-row">
                 {SPAWN_OPTIONS.map((id) => (
                   <button
@@ -947,48 +1280,51 @@ export function App() {
                       handleSelectSpawn(id);
                     }}
                   >
-                    {PART_B_SPAWN_PRESETS[id].label.zhHK}
+                    {pickText(PART_B_SPAWN_PRESETS[id].label, locale)}
                   </button>
                 ))}
               </div>
+              <div className="sim-setup-hint">
+                {pickText(HK_UI_DICTIONARY.stationHints[spawnId], locale)}
+              </div>
             </div>
             <div className="sim-setup-row">
-              <span>Exam Mode</span>
+              <span>{pickText(HK_UI_DICTIONARY.setup.examMode, locale)}</span>
               <div className="sim-badge-row">
-                {EXAM_OPTIONS.map((opt) => (
+                {EXAM_OPTIONS.map((id) => (
                   <button
-                    key={opt.id}
+                    key={id}
                     type="button"
                     className="sim-btn"
-                    data-active={examMode === opt.id}
+                    data-active={examMode === id}
                     onClick={(e) => {
                       e.currentTarget.blur();
-                      handleSelectExamMode(opt.id);
+                      handleSelectExamMode(id);
                     }}
                   >
-                    {opt.label}
+                    {pickText(HK_UI_DICTIONARY.examModes[id], locale)}
                   </button>
                 ))}
               </div>
             </div>
             <div className="sim-setup-row">
-              <span>Camera</span>
+              <span>{pickText(HK_UI_DICTIONARY.setup.camera, locale)}</span>
               <div className="sim-badge-row">
-                {CAMERA_OPTIONS.map((cam) => {
-                  const allowed = isCameraModeAllowed(cam.id, examMode);
+                {CAMERA_OPTIONS.map((id) => {
+                  const allowed = isCameraModeAllowed(id, examMode);
                   return (
                     <button
-                      key={cam.id}
+                      key={id}
                       type="button"
                       className="sim-btn"
                       disabled={!allowed}
-                      data-active={cameraMode === cam.id}
+                      data-active={cameraMode === id}
                       onClick={(e) => {
                         e.currentTarget.blur();
-                        handleSelectCamera(cam.id);
+                        handleSelectCamera(id);
                       }}
                     >
-                      {cam.label}
+                      {pickText(HK_UI_DICTIONARY.cameras[id], locale)}
                       {!allowed ? ' 🔒' : ''}
                     </button>
                   );
@@ -996,26 +1332,26 @@ export function App() {
               </div>
             </div>
             <div className="sim-setup-row">
-              <span>Steering Mode</span>
+              <span>{pickText(HK_UI_DICTIONARY.setup.steeringMode, locale)}</span>
               <div className="sim-badge-row">
-                {STEERING_MODE_OPTIONS.map((opt) => (
+                {STEERING_MODE_OPTIONS.map((id) => (
                   <button
-                    key={opt.id}
+                    key={id}
                     type="button"
                     className="sim-btn"
-                    data-active={steeringMode === opt.id}
+                    data-active={steeringMode === id}
                     onClick={(e) => {
                       e.currentTarget.blur();
-                      handleSelectSteeringMode(opt.id);
+                      handleSelectSteeringMode(id);
                     }}
                   >
-                    {opt.label}
+                    {pickText(HK_UI_DICTIONARY.steeringModes[id], locale)}
                   </button>
                 ))}
               </div>
             </div>
             <div className="sim-setup-row">
-              <span>Audio</span>
+              <span>{pickText(HK_UI_DICTIONARY.setup.audio, locale)}</span>
               <div className="sim-badge-row">
                 <button
                   type="button"
@@ -1026,12 +1362,12 @@ export function App() {
                     handleToggleAudioMute();
                   }}
                 >
-                  {audioMuted ? 'Unmute 🔊' : 'Mute 🔇'}
+                  {pickText(audioMuted ? HK_UI_DICTIONARY.setup.unmute : HK_UI_DICTIONARY.setup.mute, locale)}
                 </button>
               </div>
             </div>
             <div className="sim-setup-row">
-              <span>Perf HUD</span>
+              <span>{pickText(HK_UI_DICTIONARY.setup.perfHud, locale)}</span>
               <div className="sim-badge-row">
                 <button
                   type="button"
@@ -1042,12 +1378,12 @@ export function App() {
                     setShowPerfHud((prev) => !prev);
                   }}
                 >
-                  {showPerfHud ? 'Hide Perf' : 'Show Perf'}
+                  {pickText(showPerfHud ? HK_UI_DICTIONARY.setup.hidePerf : HK_UI_DICTIONARY.setup.showPerf, locale)}
                 </button>
               </div>
             </div>
             <div className="sim-setup-row">
-              <span>Customise HUD</span>
+              <span>{pickText(HK_UI_DICTIONARY.setup.customiseHud, locale)}</span>
               <div className="sim-badge-row">
                 <button
                   type="button"
@@ -1058,7 +1394,7 @@ export function App() {
                     handleToggleCustomise();
                   }}
                 >
-                  自訂介面 / Customise
+                  {pickText(HK_UI_DICTIONARY.setup.customiseHudBtn, locale)}
                 </button>
                 <button
                   type="button"
@@ -1070,7 +1406,45 @@ export function App() {
                     handleToggleGuidedOverlays();
                   }}
                 >
-                  Guided Overlays {!areGuidedOverlaysAllowed(examMode) ? '🔒' : ''}
+                  {pickText(HK_UI_DICTIONARY.setup.guidedOverlays, locale)}{!areGuidedOverlaysAllowed(examMode) ? ' 🔒' : ''}
+                </button>
+              </div>
+            </div>
+            <div className="sim-setup-row">
+              <span>{pickText(HK_UI_DICTIONARY.setup.language, locale)}</span>
+              <div className="sim-badge-row">
+                <button
+                  type="button"
+                  className="sim-btn"
+                  data-active={locale === 'zhHK'}
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    handleSelectLocale('zhHK');
+                  }}
+                >
+                  {HK_UI_DICTIONARY.localeNames.zhHK}
+                </button>
+                <button
+                  type="button"
+                  className="sim-btn"
+                  data-active={locale === 'en'}
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    handleSelectLocale('en');
+                  }}
+                >
+                  {HK_UI_DICTIONARY.localeNames.en}
+                </button>
+                <button
+                  type="button"
+                  className="sim-btn sim-btn-slim"
+                  aria-label={pickText(HK_UI_DICTIONARY.setup.language, locale)}
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    handleToggleLocale();
+                  }}
+                >
+                  {locale === 'zhHK' ? HK_UI_DICTIONARY.localeNames.en : HK_UI_DICTIONARY.localeNames.zhHK}
                 </button>
               </div>
             </div>
@@ -1081,7 +1455,7 @@ export function App() {
       <div className="sim-perf" style={{ display: showPerfHud ? 'flex' : 'none' }}>
         <div ref={perfRef}>Render: -- FPS</div>
         <div ref={soakSummaryRef} className="sim-perf-soak-line">
-          10-min Thermal Soak: idle
+          {pickText(HK_UI_DICTIONARY.hud.soakIdle, locale)}
         </div>
         <div className="sim-perf-actions">
           <button
@@ -1093,7 +1467,7 @@ export function App() {
               handleToggleSoak();
             }}
           >
-            {soakRunning ? 'Stop Soak' : 'Start 10m Soak'}
+            {pickText(soakRunning ? HK_UI_DICTIONARY.hud.stopSoak : HK_UI_DICTIONARY.hud.startSoak, locale)}
           </button>
           <button
             type="button"
@@ -1103,7 +1477,7 @@ export function App() {
               void handleExportSoakJson();
             }}
           >
-            Export JSON
+            {pickText(HK_UI_DICTIONARY.hud.exportJson, locale)}
           </button>
           {soakExportStatus ? <span className="sim-topbar-badge">{soakExportStatus}</span> : null}
         </div>
@@ -1118,7 +1492,10 @@ export function App() {
         <div className="hud-cluster-body">
           <div className="hud-instrument">
             <span className="hud-speed">
-              <span ref={speedRef}>0.0</span> km/h
+              <span ref={speedRef}>0.0</span>{' '}
+              <span className="hud-speed-unit">
+                {pickText(HK_UI_DICTIONARY.hud.speedUnit, locale)}
+              </span>
             </span>
             <div className="hud-rpm-bar">
               <div ref={rpmFillRef} className="hud-rpm-fill" />
@@ -1150,7 +1527,7 @@ export function App() {
               <div className="hud-gyro-track">
                 <div ref={gyroIndicatorRef} className="hud-gyro-dot" />
               </div>
-              <span className="hud-gyro-label">Gyro Tilt</span>
+              <span className="hud-gyro-label">{pickText(HK_UI_DICTIONARY.hud.gyroTilt, locale)}</span>
               <button
                 type="button"
                 className="sim-btn"
@@ -1159,7 +1536,7 @@ export function App() {
                   void handleGyroRecalibrate();
                 }}
               >
-                歸零 Recalibrate
+                {pickText(HK_UI_DICTIONARY.hud.recalibrate, locale)}
               </button>
             </div>
           ) : null}
@@ -1208,7 +1585,7 @@ export function App() {
             onPointerCancel={handleBrakePointerCancel}
           >
             <div ref={brakeFillRef} className="hud-pedal-fill hud-pedal-fill-brake" />
-            <span className="hud-pedal-label">Brake 掣</span>
+            <span className="hud-pedal-label">{pickText(HK_UI_DICTIONARY.hud.brake, locale)}</span>
           </div>
           <div
             className="hud-pedal hud-pedal-throttle"
@@ -1218,7 +1595,7 @@ export function App() {
             onPointerCancel={handleThrottlePointerCancel}
           >
             <div ref={throttleFillRef} className="hud-pedal-fill hud-pedal-fill-throttle" />
-            <span className="hud-pedal-label">Throttle 油</span>
+            <span className="hud-pedal-label">{pickText(HK_UI_DICTIONARY.hud.throttle, locale)}</span>
           </div>
         </div>
       </div>
@@ -1277,7 +1654,7 @@ export function App() {
             <div className="hud-clutch-controls">
               <label className="hud-clutch-slider">
                 <span>
-                  極力子 <span ref={clutchLabelValRef}>{uiClutch.toFixed(2)}</span>
+                  {pickText(HK_UI_DICTIONARY.hud.clutch, locale)} <span ref={clutchLabelValRef}>{uiClutch.toFixed(2)}</span>
                   {areGuidedOverlaysAllowed(examMode) ? ' (0.25–0.65)' : ''}
                 </span>
                 <span className="hud-clutch-track">
@@ -1316,7 +1693,7 @@ export function App() {
                   hubRef.current?.pulseIgnitionStarter();
                 }}
               >
-                啟動 I
+                {pickText(HK_UI_DICTIONARY.hud.starter, locale)}
               </button>
             </div>
           </div>
@@ -1348,14 +1725,14 @@ export function App() {
             <button
               type="button"
               className="sim-btn sim-btn-slim"
-              aria-label="Toggle Handbrake"
+              aria-label={pickText(HK_UI_DICTIONARY.hud.handbrake, locale)}
               data-active={uiHandbrake}
               onClick={(e) => {
                 e.currentTarget.blur();
                 hubRef.current?.toggleHandbrake();
               }}
             >
-              手掣
+              {pickText(HK_UI_DICTIONARY.hud.handbrake, locale)}
             </button>
           </div>
         </div>
@@ -1439,7 +1816,7 @@ export function App() {
               onPointerCancel={() => hubRef.current?.setTouchGlance('center')}
               onClick={(e) => e.currentTarget.blur()}
             >
-              ◀ 擰左
+              ◀ {pickText(HK_UI_DICTIONARY.hud.glanceLeft, locale)}
             </button>
             <button
               type="button"
@@ -1451,11 +1828,11 @@ export function App() {
               onPointerCancel={() => hubRef.current?.setTouchGlance('center')}
               onClick={(e) => e.currentTarget.blur()}
             >
-              擰右 ▶
+              {pickText(HK_UI_DICTIONARY.hud.glanceRight, locale)} ▶
             </button>
           </div>
           <div ref={glanceFeedbackRef} className="hud-glance-feedback">
-            Q/E 120° · Swipe
+            {pickText(HK_UI_DICTIONARY.hud.glanceHint, locale)}
           </div>
         </div>
       </div>
@@ -1464,9 +1841,13 @@ export function App() {
         <div className="sim-customizer-toolbar">
           {selectedCluster && selectedCfg ? (
             <>
-              <span className="sim-customizer-title">Selected: {selectedCluster}</span>
+              <span className="sim-customizer-title">
+                {pickText(HK_UI_DICTIONARY.hud.customiserSelected, locale)}: {selectedCluster}
+              </span>
               <label className="sim-customizer-slider">
-                <span>Scale {Math.round(selectedCfg.scale * 100)}%</span>
+                <span>
+                  {pickText(HK_UI_DICTIONARY.hud.customiserScale, locale)} {Math.round(selectedCfg.scale * 100)}%
+                </span>
                 <input
                   type="range"
                   min={70}
@@ -1481,7 +1862,9 @@ export function App() {
                 />
               </label>
               <label className="sim-customizer-slider">
-                <span>Opacity {Math.round(selectedCfg.opacity * 100)}%</span>
+                <span>
+                  {pickText(HK_UI_DICTIONARY.hud.customiserOpacity, locale)} {Math.round(selectedCfg.opacity * 100)}%
+                </span>
                 <input
                   type="range"
                   min={35}
@@ -1497,7 +1880,9 @@ export function App() {
               </label>
             </>
           ) : (
-            <span className="sim-customizer-title">Tap a cluster to select · Drag to move</span>
+            <span className="sim-customizer-title">
+              {pickText(HK_UI_DICTIONARY.hud.customiserSelectHint, locale)}
+            </span>
           )}
           <button
             type="button"
@@ -1507,7 +1892,7 @@ export function App() {
               handleResetCustomiser();
             }}
           >
-            重設 Reset
+            {pickText(HK_UI_DICTIONARY.hud.reset, locale)}
           </button>
           <button
             type="button"
@@ -1519,12 +1904,27 @@ export function App() {
               setSelectedCluster(null);
             }}
           >
-            完成 Done
+            {pickText(HK_UI_DICTIONARY.hud.done, locale)}
           </button>
         </div>
       ) : null}
 
-      <div className="sim-disclaimer">{DEFAULT_NON_OFFICIAL_DISCLAIMER.zhHK}</div>
+      {toast ? <div className="sim-toast">{toast}</div> : null}
+
+      {yellowSheetReport ? (
+        <YellowSheetModal
+          report={yellowSheetReport}
+          locale={locale}
+          onClose={() => {
+            setYellowSheetReport(null);
+          }}
+          onRetry={() => {
+            handleInstantRetry();
+          }}
+        />
+      ) : null}
+
+      <div className="sim-disclaimer">{pickText(HK_UI_DICTIONARY.disclaimer, locale)}</div>
     </div>
   );
 }

@@ -9,12 +9,14 @@ export interface AckermannSteerSolution {
   readonly rightWheelRad: number;
   /** Signed turning radius of the vehicle midpoint in meters (Infinity when straight). */
   readonly signedTurnRadiusM: number;
-  /** Signed curvature (1 / signedTurnRadiusM) in rad/m (+right turn, -left turn). */
+  /** Signed curvature of the vehicle midpoint (1 / signedTurnRadiusM) in rad/m (+right, -left). */
   readonly curvatureRadPerM: number;
+  /** Signed curvature of the rear axle center (1 / R_rear) in rad/m (+right, -left). */
+  readonly rearCurvatureRadPerM: number;
 }
 
 /**
- * Computes exact Ackermann front-wheel angles and turning curvature calibrated directly
+ * Computes exact Ackermann front-wheel angles and rear-axle pivot curvature calibrated directly
  * to each Phase 1 vehicle's numeric `turningRadiusM` (4.9m hatchback, 5.3m sedan, 5.2m van, 5.5m SUV).
  */
 export function computeAckermannSteering(
@@ -29,20 +31,24 @@ export function computeAckermannSteering(
       rightWheelRad: 0,
       signedTurnRadiusM: Infinity,
       curvatureRadPerM: 0,
+      rearCurvatureRadPerM: 0,
     };
   }
 
   const sign = Math.sign(clamped);
   const mag = Math.abs(clamped);
 
-  // Calibrate maximum curvature at full lock (|steer| = 1) to exact 1 / spec.turningRadiusM
+  // Calibrate maximum midpoint curvature at full lock (|steer| = 1) to exact 1 / spec.turningRadiusM
   const maxCurvature = 1 / spec.turningRadiusM;
   const curvatureMag = mag * maxCurvature;
   const turnRadiusMag = 1 / curvatureMag;
 
-  // Rear-axle turning radius from vehicle midpoint radius: R_rear = sqrt(R^2 - (L/2)^2)
-  const halfL = spec.wheelbaseM * 0.5;
-  const rRear = Math.sqrt(Math.max(0.25, turnRadiusMag * turnRadiusMag - halfL * halfL));
+  // Rear-axle turning radius from vehicle geometric midpoint radius:
+  // R_rear = sqrt(R_mid^2 - d_rear^2), so pivoting about the rear axle keeps R_mid == turningRadiusM
+  const rearAxleOffsetM = spec.lengthM * 0.5 - spec.rearOverhangM;
+  const rRear = Math.sqrt(
+    Math.max(0.25, turnRadiusMag * turnRadiusMag - rearAxleOffsetM * rearAxleOffsetM),
+  );
   const halfT = spec.trackWidthM * 0.5;
 
   const centerMag = Math.min(spec.maxSteerAngleRad, Math.atan2(spec.wheelbaseM, rRear));
@@ -62,5 +68,6 @@ export function computeAckermannSteering(
     rightWheelRad,
     signedTurnRadiusM: sign * turnRadiusMag,
     curvatureRadPerM: sign * curvatureMag,
+    rearCurvatureRadPerM: sign / rRear,
   };
 }

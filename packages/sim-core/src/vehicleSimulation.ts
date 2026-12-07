@@ -378,16 +378,22 @@ export class VehicleSimulation {
       }
     }
 
-    // 3. Exact Ackermann / Bicycle Turning Kinematics
+    // 3. Exact Ackermann / Rear-Axle Pivot Turning Kinematics
     const ackermann = computeAckermannSteering(this.steerSmoothed, this.spec);
     this.lastFrontSteerRad = [ackermann.leftWheelRad, ackermann.rightWheelRad];
 
     const vMid = 0.5 * (vForwardBefore + vForwardNext);
-    // Right turn (+curvature) while moving forward (+v) rotates CW around +Y (-yawRate)
-    const yawRateRadPerSec = -vMid * ackermann.curvatureRadPerM;
+    // Right turn (+rearCurvature) while moving forward (+v) rotates CW around +Y (-yawRate)
+    const yawRateRadPerSec = -vMid * ackermann.rearCurvatureRadPerM;
     const midYaw = this.yawRad + 0.5 * yawRateRadPerSec * dt;
     const midFwdX = -Math.sin(midYaw);
     const midFwdZ = -Math.cos(midYaw);
+    const midRightX = Math.cos(midYaw);
+    const midRightZ = -Math.sin(midYaw);
+
+    // Pivoting about the rear axle (zero rear-axle lateral slip):
+    // pos_mid = pos_rear + zRearOffset * fwd => v_mid_lat = -zRearOffset * yawRate
+    const midLatPivotVel = -zRearOffset * yawRateRadPerSec;
 
     // Apply exact tire-constrained horizontal velocity & vertical road-tracking velocity to Rapier body
     // while stepping Rapier so boundary/wall collisions are resolved physically by Rapier3D WASM.
@@ -395,15 +401,15 @@ export class VehicleSimulation {
     const targetBodyY = nextGroundY + this.getChassisCenterOffsetY();
     const verticalCorrectVel = (targetBodyY - posBefore.y) / dt;
 
-    // Lateral velocity damped to zero by tire grip; longitudinal velocity follows midpoint heading
-    const vLatBefore = velBefore.x * rightX + velBefore.z * rightZ;
-    const vLatResidual = vLatBefore * 0.05; // Near-instant low-speed tire lateral grip
+    // Residual lateral slip at the rear axle damped near-instantaneously by tire grip
+    const vRearLatBefore = velBefore.x * rightX + velBefore.z * rightZ + zRearOffset * this.vehicleBody.angvel().y;
+    const vLatTotal = midLatPivotVel + vRearLatBefore * 0.05;
 
     this.vehicleBody.setLinvel(
       {
-        x: midFwdX * vForwardNext + rightX * vLatResidual,
+        x: midFwdX * vForwardNext + midRightX * vLatTotal,
         y: verticalCorrectVel,
-        z: midFwdZ * vForwardNext + rightZ * vLatResidual,
+        z: midFwdZ * vForwardNext + midRightZ * vLatTotal,
       },
       true,
     );

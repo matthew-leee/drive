@@ -173,10 +173,16 @@ export type PhysicsWorkerRequest =
       readonly type: 'init';
       readonly vehicleSpecId: VehicleArchetypeId;
       readonly spawn?: SpawnPose;
+      readonly resetEpoch?: number;
     }
-  | { readonly type: 'set_vehicle'; readonly vehicleSpecId: VehicleArchetypeId }
+  | {
+      readonly type: 'set_vehicle';
+      readonly vehicleSpecId: VehicleArchetypeId;
+      readonly spawn?: SpawnPose;
+      readonly resetEpoch?: number;
+    }
   | { readonly type: 'control'; readonly frame: ControlFrame }
-  | { readonly type: 'reset'; readonly spawn?: SpawnPose }
+  | { readonly type: 'reset'; readonly spawn?: SpawnPose; readonly resetEpoch?: number }
   | { readonly type: 'stop' };
 
 export type PhysicsWorkerResponse =
@@ -185,6 +191,7 @@ export type PhysicsWorkerResponse =
       readonly engine: 'rapier3d-compat';
       readonly fixedHz: 60;
       readonly vehicleSpecId: VehicleArchetypeId;
+      readonly resetEpoch?: number;
     }
   | {
       readonly type: 'telemetry';
@@ -193,10 +200,12 @@ export type PhysicsWorkerResponse =
       readonly gear?: GearPosition;
       readonly wheelSpinRad?: number;
       readonly frontWheelSteerRad?: readonly [number, number];
+      readonly resetEpoch?: number;
     }
   | {
       readonly type: 'haptic';
       readonly command: HapticClutchCommand;
+      readonly resetEpoch?: number;
     }
   | {
       readonly type: 'error';

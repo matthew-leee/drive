@@ -14,6 +14,7 @@
     "@hk-drive/contracts": "workspace:*",
     "@hk-drive/input-hub": "workspace:*",
     "@hk-drive/mobile": "workspace:*",
+    "@hk-drive/rule-pack-hk-td": "workspace:*",
     "@hk-drive/sim-core": "workspace:*",
     "@hk-drive/world-hk": "workspace:*",
     "react": "^19.3.1",

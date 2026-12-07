@@ -19,6 +19,7 @@ let timerId: ReturnType<typeof setInterval> | null = null;
 let lastLoopMs = 0;
 let accumulatorSec = 0;
 let initGeneration = 0;
+let currentResetEpoch = 0;
 let pendingVehicleSpecId: VehicleArchetypeId | null = null;
 let pendingSpawn: SpawnPose | undefined;
 let latestControl: Extract<PhysicsWorkerRequest, { readonly type: 'control' }>['frame'] | null =
@@ -83,7 +84,7 @@ function startLoop(): void {
       accumulatorSec -= FIXED_TIMESTEP_SEC;
       steps += 1;
 
-      // Emit every 60 Hz tick zero-copy so DRV-009 rule evaluators never miss a tick
+      // Emit every 60 Hz tick zero-copy with currentResetEpoch so main thread drops any in-flight stale ticks
       postResponse(
         {
           type: 'telemetry',
@@ -92,6 +93,7 @@ function startLoop(): void {
           gear: detail.telemetry.gear,
           wheelSpinRad: detail.wheelSpinRad,
           frontWheelSteerRad: detail.frontWheelSteerRad,
+          resetEpoch: currentResetEpoch,
         },
         [buffer.buffer],
       );
@@ -100,6 +102,7 @@ function startLoop(): void {
         postResponse({
           type: 'haptic',
           command: detail.hapticCommand,
+          resetEpoch: currentResetEpoch,
         });
       }
     }
@@ -109,8 +112,10 @@ function startLoop(): void {
 async function handleInit(
   vehicleSpecId: VehicleArchetypeId,
   spawn?: SpawnPose,
+  resetEpoch?: number,
 ): Promise<void> {
   const gen = ++initGeneration;
+  currentResetEpoch = resetEpoch ?? currentResetEpoch + 1;
   pendingVehicleSpecId = vehicleSpecId;
   pendingSpawn = spawn;
   try {
@@ -140,6 +145,7 @@ async function handleInit(
       engine: 'rapier3d-compat',
       fixedHz: FIXED_PHYSICS_HZ,
       vehicleSpecId: effectiveSpecId,
+      resetEpoch: currentResetEpoch,
     });
     startLoop();
   } catch (err) {
@@ -155,13 +161,17 @@ workerScope.onmessage = (event: MessageEvent<PhysicsWorkerRequest>) => {
   const msg = event.data;
   switch (msg.type) {
     case 'init':
-      void handleInit(msg.vehicleSpecId, msg.spawn);
+      void handleInit(msg.vehicleSpecId, msg.spawn, msg.resetEpoch);
       break;
     case 'set_vehicle':
+      currentResetEpoch = msg.resetEpoch ?? currentResetEpoch + 1;
       pendingVehicleSpecId = msg.vehicleSpecId;
+      if (msg.spawn !== undefined) {
+        pendingSpawn = msg.spawn;
+      }
       latestControl = null;
       pendingIgnitionStarter = false;
-      sim?.setVehicle(msg.vehicleSpecId);
+      sim?.setVehicle(msg.vehicleSpecId, msg.spawn);
       break;
     case 'control':
       if (msg.frame.ignitionStarter) {
@@ -171,6 +181,7 @@ workerScope.onmessage = (event: MessageEvent<PhysicsWorkerRequest>) => {
       sim?.applyControl(latestControl);
       break;
     case 'reset':
+      currentResetEpoch = msg.resetEpoch ?? currentResetEpoch + 1;
       pendingSpawn = msg.spawn;
       latestControl = null;
       pendingIgnitionStarter = false;

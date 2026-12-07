@@ -228,6 +228,9 @@ importers:
       '@hk-drive/mobile':
         specifier: workspace:*
         version: link:../mobile
+      '@hk-drive/rule-pack-hk-td':
+        specifier: workspace:*
+        version: link:../../packages/rule-packs/hk-td
       '@hk-drive/sim-core':
         specifier: workspace:*
         version: link:../../packages/sim-core
@@ -279,6 +282,9 @@ importers:
       '@hk-drive/contracts':
         specifier: workspace:*
         version: link:../../contracts
+      '@hk-drive/world-hk':
+        specifier: workspace:*
+        version: link:../../world-hk
 
   packages/sim-core:
     dependencies:
