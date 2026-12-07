@@ -120,11 +120,20 @@ export function YellowSheetModal({ report, locale, onClose, onRetry }: YellowShe
   const candidateVehicleLabel = pickText(HK_UI_DICTIONARY.yellowSheet.candidateVehicle, locale);
   const examModeFieldLabel = pickText(HK_UI_DICTIONARY.yellowSheet.examModeLabel, locale);
   const resultCopy = HK_UI_DICTIONARY.examResults[report.resultState];
-  const resultBadge = pickText(resultCopy.badge, locale);
-  const resultSummary = pickText(resultCopy.summary, locale);
+  const hasSeriousFault =
+    (report.partB?.seriousCount ?? 0) > 0 || (report.partC?.seriousCount ?? 0) > 0;
+  const isInProgressPreview = report.evaluationComplete === false && !hasSeriousFault;
+  const notEvaluatedText = pickText(HK_UI_DICTIONARY.yellowSheet.notEvaluated, locale);
+  const resultBadge = isInProgressPreview
+    ? pickText(HK_UI_DICTIONARY.topbar.inProgressBadge, locale)
+    : pickText(resultCopy.badge, locale);
+  const resultSummary = isInProgressPreview
+    ? `${pickText(HK_UI_DICTIONARY.yellowSheet.partBTitle, locale)}: ${notEvaluatedText}`
+    : pickText(resultCopy.summary, locale);
   const showRetainedNote =
-    report.resultState === 'PART_B_PASS_PART_C_FAIL' ||
-    report.resultState === 'PART_B_FAIL_PART_C_PASS';
+    !isInProgressPreview &&
+    (report.resultState === 'PART_B_PASS_PART_C_FAIL' ||
+      report.resultState === 'PART_B_FAIL_PART_C_PASS');
   const partBRows = report.partB
     ? buildYellowSheetSectionRows(report.partB, report.vehicleClass, 'partB')
     : [];
@@ -137,7 +146,6 @@ export function YellowSheetModal({ report, locale, onClose, onRetry }: YellowShe
   const seriousShort = pickText(HK_UI_DICTIONARY.topbar.seriousShort, locale);
   const escalatedText = pickText(HK_UI_DICTIONARY.yellowSheet.escalatedBadge, locale);
   const noFaultsText = pickText(HK_UI_DICTIONARY.yellowSheet.noFaultsInPart, locale);
-  const notEvaluatedText = pickText(HK_UI_DICTIONARY.yellowSheet.notEvaluated, locale);
   const disclaimerText = pickText(report.disclaimer, locale);
 
   const renderPartTable = (
@@ -303,7 +311,7 @@ export function YellowSheetModal({ report, locale, onClose, onRetry }: YellowShe
             partBRows,
             report.partB,
           )}
-          {report.partC
+          {report.partC !== undefined || report.examMode === 'mock_combined'
             ? renderPartTable(
                 pickText(HK_UI_DICTIONARY.yellowSheet.partCTitle, locale),
                 partCRows,

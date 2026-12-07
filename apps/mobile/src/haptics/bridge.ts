@@ -106,7 +106,11 @@ export class CapacitorHapticClutchBridge implements HapticClutchBridgeLike {
       return;
     }
     // Client-side safety guard: throttle bite_continuous to <= ~20 Hz.
+    // Treat sim-clock rewind (e.g. Micro-Drill Retry / vehicle or spawn reset) as a fresh clock domain.
     if (command.mode === 'bite_continuous') {
+      if (command.timestampMs < this.lastContinuousDispatchMs) {
+        this.lastContinuousDispatchMs = Number.NEGATIVE_INFINITY;
+      }
       if (command.timestampMs - this.lastContinuousDispatchMs < this.minContinuousIntervalMs) {
         return;
       }
@@ -129,6 +133,7 @@ export class CapacitorHapticClutchBridge implements HapticClutchBridgeLike {
     if (this.disposed) {
       return;
     }
+    this.lastContinuousDispatchMs = Number.NEGATIVE_INFINITY;
     try {
       const maybePromise = this.plugin.stop();
       void maybePromise.catch(() => {

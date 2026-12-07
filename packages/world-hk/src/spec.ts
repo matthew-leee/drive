@@ -133,7 +133,7 @@ export const PART_B_RAMP_PROFILE: RampProfileSpec = {
   exitEndZ: -42,
   uphillGradeRatio: 0.15,
   crestHeightM: 3.6,
-  stopLineZ: 20,
+  stopLineZ: 17.5,
 };
 
 const UPHILL_APRON_LEN = 4;

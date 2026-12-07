@@ -6,6 +6,7 @@ import {
   HUD_LAYOUT_STORAGE_KEY,
   areGuidedOverlaysAllowed,
   createDefaultHudLayout,
+  isSingleStationSpawnAllowed,
   loadHudLayout,
   resetHudLayout,
   saveHudLayout,
@@ -48,6 +49,16 @@ describe('DRV-007: areGuidedOverlaysAllowed', () => {
     expect(areGuidedOverlaysAllowed('guided')).toBe(true);
     expect(areGuidedOverlaysAllowed('micro_drill')).toBe(true);
     expect(areGuidedOverlaysAllowed('free_drive')).toBe(true);
+  });
+});
+
+describe('DRV-012 P1-1: isSingleStationSpawnAllowed', () => {
+  it('locks mock_part_b and mock_combined to full yard while allowing single-station spawns in practice/drill modes', () => {
+    expect(isSingleStationSpawnAllowed('mock_part_b')).toBe(false);
+    expect(isSingleStationSpawnAllowed('mock_combined')).toBe(false);
+    expect(isSingleStationSpawnAllowed('guided')).toBe(true);
+    expect(isSingleStationSpawnAllowed('micro_drill')).toBe(true);
+    expect(isSingleStationSpawnAllowed('free_drive')).toBe(true);
   });
 });
 

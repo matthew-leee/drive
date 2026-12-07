@@ -200,6 +200,14 @@ export function areGuidedOverlaysAllowed(examMode: ExamMode): boolean {
   );
 }
 
+/**
+ * Mock Part B and Mock Combined exams require the full Part B yard (all 4 stations)
+ * from `free_yard`, preventing single-station spawns from passing a full mock exam.
+ */
+export function isSingleStationSpawnAllowed(examMode: ExamMode): boolean {
+  return examMode !== 'mock_part_b' && examMode !== 'mock_combined';
+}
+
 export function shouldShowManualClutchControls(vehicleId: VehicleArchetypeId): boolean {
   return PHASE1_VEHICLE_SPECS[vehicleId].transmission === 'manual';
 }

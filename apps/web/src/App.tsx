@@ -40,6 +40,7 @@ import {
 import {
   areGuidedOverlaysAllowed,
   createDefaultHudLayout,
+  isSingleStationSpawnAllowed,
   loadHudLayout,
   resetHudLayout,
   saveHudLayout,
@@ -308,6 +309,8 @@ export function App() {
       void audio.unlock();
     };
     window.addEventListener('pointerdown', unlockAudio);
+    window.addEventListener('pointerup', unlockAudio);
+    window.addEventListener('touchend', unlockAudio);
     window.addEventListener('keydown', unlockAudio);
 
     engineRef.current = new PartBRuleEngine({
@@ -502,6 +505,15 @@ export function App() {
                 ),
               );
             }
+          } else if (finalizedReportRef.current !== null && engineResult.newFaults.length > 0) {
+            // Keep cached report consistent if a serious fault occurs after initial finalization
+            const updated = engineRef.current?.peekReport();
+            if (updated) {
+              finalizedReportRef.current = updated;
+              if (modalOpenRef.current) {
+                setYellowSheetReport(updated);
+              }
+            }
           }
         } else if (engineSnapshot.status !== prevEngineStatusRef.current) {
           prevEngineStatusRef.current = engineSnapshot.status;
@@ -622,6 +634,8 @@ export function App() {
     return () => {
       window.clearInterval(inputTimer);
       window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('pointerup', unlockAudio);
+      window.removeEventListener('touchend', unlockAudio);
       window.removeEventListener('keydown', unlockAudio);
       hub.detachBrowserListeners();
       hub.dispose();
@@ -644,6 +658,7 @@ export function App() {
     finalizedReportRef.current = null;
     retryStartMsRef.current = null;
     setVehicleId(nextId);
+    hubRef.current?.getHapticsBridge().stop();
     hubRef.current?.resetForVehicle(nextId, preset.recommendedHandbrake);
     sceneHandleRef.current?.setVehicleSpec(nextId);
     workerRef.current?.postMessage({
@@ -664,13 +679,16 @@ export function App() {
   };
 
   const handleSelectSpawn = (nextSpawnId: PartBSpawnPresetId) => {
-    spawnIdRef.current = nextSpawnId;
-    const preset = PART_B_SPAWN_PRESETS[nextSpawnId];
+    const effectiveSpawnId: PartBSpawnPresetId =
+      !isSingleStationSpawnAllowed(examModeRef.current) ? 'free_yard' : nextSpawnId;
+    spawnIdRef.current = effectiveSpawnId;
+    const preset = PART_B_SPAWN_PRESETS[effectiveSpawnId];
     const nextEpoch = epochGuardRef.current.advance();
     latestSimTimestampMsRef.current = 0;
     finalizedReportRef.current = null;
     retryStartMsRef.current = null;
-    setSpawnId(nextSpawnId);
+    setSpawnId(effectiveSpawnId);
+    hubRef.current?.getHapticsBridge().stop();
     hubRef.current?.resetForVehicle(vehicleIdRef.current, preset.recommendedHandbrake);
     workerRef.current?.postMessage({
       type: 'reset',
@@ -680,7 +698,7 @@ export function App() {
     engineRef.current?.reset({
       examMode: examModeRef.current,
       vehicleSpec: PHASE1_VEHICLE_SPECS[vehicleIdRef.current],
-      station: spawnPresetToStation(nextSpawnId),
+      station: spawnPresetToStation(effectiveSpawnId),
     });
     prevEngineStatusRef.current = 'in_progress';
     setExamHudSummary({ minorCount: 0, seriousCount: 0, status: 'in_progress' });
@@ -692,10 +710,26 @@ export function App() {
     examModeRef.current = nextMode;
     finalizedReportRef.current = null;
     setExamMode(nextMode);
+    hubRef.current?.getHapticsBridge().stop();
     const effectiveCamera = sceneHandleRef.current?.setExamMode(nextMode) ?? 'cockpit';
     setCameraMode(effectiveCamera);
     if (!areGuidedOverlaysAllowed(nextMode)) {
       setGuidedOverlaysEnabled(false);
+    }
+    // Full Mock Part B / Combined exams always start from free_yard (all 4 Part B stations required)
+    if (!isSingleStationSpawnAllowed(nextMode) && spawnIdRef.current !== 'free_yard') {
+      spawnIdRef.current = 'free_yard';
+      setSpawnId('free_yard');
+      const preset = PART_B_SPAWN_PRESETS.free_yard;
+      const nextEpoch = epochGuardRef.current.advance();
+      latestSimTimestampMsRef.current = 0;
+      retryStartMsRef.current = null;
+      hubRef.current?.resetForVehicle(vehicleIdRef.current, preset.recommendedHandbrake);
+      workerRef.current?.postMessage({
+        type: 'reset',
+        spawn: preset.spawn,
+        resetEpoch: nextEpoch,
+      } satisfies PhysicsWorkerRequest);
     }
     engineRef.current?.reset({
       examMode: nextMode,
@@ -732,6 +766,7 @@ export function App() {
     latestSimTimestampMsRef.current = 0;
     finalizedReportRef.current = null;
     const preset = PART_B_SPAWN_PRESETS[spawnIdRef.current];
+    hubRef.current?.getHapticsBridge().stop();
     hubRef.current?.resetForVehicle(vehicleIdRef.current, preset.recommendedHandbrake);
     workerRef.current?.postMessage({
       type: 'reset',
@@ -1269,20 +1304,25 @@ export function App() {
             <div className="sim-setup-row">
               <span>{pickText(HK_UI_DICTIONARY.setup.spawn, locale)}</span>
               <div className="sim-badge-row">
-                {SPAWN_OPTIONS.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className="sim-btn"
-                    data-active={id === spawnId}
-                    onClick={(e) => {
-                      e.currentTarget.blur();
-                      handleSelectSpawn(id);
-                    }}
-                  >
-                    {pickText(PART_B_SPAWN_PRESETS[id].label, locale)}
-                  </button>
-                ))}
+                {SPAWN_OPTIONS.map((id) => {
+                  const spawnAllowed = id === 'free_yard' || isSingleStationSpawnAllowed(examMode);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className="sim-btn"
+                      disabled={!spawnAllowed}
+                      data-active={id === spawnId}
+                      onClick={(e) => {
+                        e.currentTarget.blur();
+                        handleSelectSpawn(id);
+                      }}
+                    >
+                      {pickText(PART_B_SPAWN_PRESETS[id].label, locale)}
+                      {!spawnAllowed ? ' 🔒' : ''}
+                    </button>
+                  );
+                })}
               </div>
               <div className="sim-setup-hint">
                 {pickText(HK_UI_DICTIONARY.stationHints[spawnId], locale)}

@@ -632,6 +632,11 @@ export function buildPartBYardScene(
       return computeSceneBudgetStats(root);
     },
     dispose() {
+      root.traverse((obj) => {
+        if (obj instanceof THREE.InstancedMesh) {
+          obj.dispose();
+        }
+      });
       for (const g of geometries) {
         g.dispose();
       }

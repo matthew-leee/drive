@@ -18,6 +18,7 @@ class HkDriveHapticsPlugin : Plugin() {
     private var vibrator: Vibrator? = null
     private var hasAmplitudeControlCached = false
     private var hasVibratorCached = false
+    private var lastContinuousKey: String? = null
 
     override fun load() {
         super.load()
@@ -92,10 +93,22 @@ class HkDriveHapticsPlugin : Plugin() {
         try {
             when (mode) {
                 "bite_continuous" -> applyBiteContinuous(vib, intensity)
-                "stall_shudder" -> applyStallShudder(vib)
-                "kerb_impact" -> applyKerbImpact(vib, intensity)
-                "off" -> vib.cancel()
-                else -> vib.cancel()
+                "stall_shudder" -> {
+                    lastContinuousKey = null
+                    applyStallShudder(vib)
+                }
+                "kerb_impact" -> {
+                    lastContinuousKey = null
+                    applyKerbImpact(vib, intensity)
+                }
+                "off" -> {
+                    lastContinuousKey = null
+                    vib.cancel()
+                }
+                else -> {
+                    lastContinuousKey = null
+                    vib.cancel()
+                }
             }
         } catch (_: Exception) {
             // Never crash the driving loop.
@@ -105,6 +118,7 @@ class HkDriveHapticsPlugin : Plugin() {
 
     @PluginMethod
     fun stop(call: PluginCall) {
+        lastContinuousKey = null
         try {
             activeVibrator()?.cancel()
         } catch (_: Exception) {
@@ -115,6 +129,7 @@ class HkDriveHapticsPlugin : Plugin() {
 
     override fun handleOnPause() {
         super.handleOnPause()
+        lastContinuousKey = null
         try {
             activeVibrator()?.cancel()
         } catch (_: Exception) {
@@ -126,6 +141,11 @@ class HkDriveHapticsPlugin : Plugin() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             if (hasAmplitudeControlCached) {
                 val amp = (intensity * 255f).roundToInt().coerceIn(1, 255)
+                val key = "amp:$amp"
+                if (key == lastContinuousKey) {
+                    return
+                }
+                lastContinuousKey = key
                 val effect = VibrationEffect.createWaveform(
                     longArrayOf(0L, 60L),
                     intArrayOf(0, amp),
@@ -137,6 +157,11 @@ class HkDriveHapticsPlugin : Plugin() {
             // Tier 2: Pulse-width / cadence modulation fallback when amplitude control is unavailable.
             val pulseOnMs = (10f + intensity * 30f).roundToInt().coerceAtLeast(5).toLong()
             val pulseOffMs = (40f - intensity * 25f).roundToInt().coerceAtLeast(5).toLong()
+            val key = "pulse:$pulseOnMs:$pulseOffMs"
+            if (key == lastContinuousKey) {
+                return
+            }
+            lastContinuousKey = key
             val effect = VibrationEffect.createWaveform(longArrayOf(0L, pulseOnMs, pulseOffMs), 0)
             vib.vibrate(effect)
             return
@@ -144,6 +169,11 @@ class HkDriveHapticsPlugin : Plugin() {
         @Suppress("DEPRECATION")
         val pulseOnMs = (10f + intensity * 30f).roundToInt().coerceAtLeast(5).toLong()
         val pulseOffMs = (40f - intensity * 25f).roundToInt().coerceAtLeast(5).toLong()
+        val key = "legacy:$pulseOnMs:$pulseOffMs"
+        if (key == lastContinuousKey) {
+            return
+        }
+        lastContinuousKey = key
         @Suppress("DEPRECATION")
         vib.vibrate(longArrayOf(0L, pulseOnMs, pulseOffMs), 0)
     }

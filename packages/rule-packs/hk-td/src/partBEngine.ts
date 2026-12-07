@@ -105,6 +105,7 @@ export interface BuildYellowSheetReportOptions {
   readonly partCObservations?: readonly RawFaultObservation[];
   readonly partBSummary?: PartGradingSummary;
   readonly partCSummary?: PartGradingSummary;
+  readonly evaluationComplete?: boolean;
   readonly catalog?: HkTd553Catalog;
 }
 
@@ -167,9 +168,18 @@ export function buildYellowSheetReport(options: BuildYellowSheetReportOptions): 
     options.examMode === 'guided' ||
     options.examMode === 'free_drive';
 
-  const partB = includePartB
+  const rawPartB = includePartB
     ? (options.partBSummary ?? evaluatePartFaults('partB', options.partBObservations ?? [], catalog))
     : undefined;
+
+  const isComplete = options.evaluationComplete ?? true;
+  // Never fabricate a passing Part B when evaluation is incomplete (in_progress).
+  const partB =
+    rawPartB === undefined
+      ? undefined
+      : isComplete
+        ? rawPartB
+        : { ...rawPartB, passed: false };
 
   const partC = hasExplicitPartC
     ? (options.partCSummary ?? evaluatePartFaults('partC', options.partCObservations ?? [], catalog))
@@ -193,6 +203,7 @@ export function buildYellowSheetReport(options: BuildYellowSheetReportOptions): 
     completedAtIso: options.completedAtIso,
     durationMs: Math.max(0, Math.round(options.durationMs)),
     resultState,
+    ...(options.evaluationComplete === undefined ? {} : { evaluationComplete: options.evaluationComplete }),
     ...(partB === undefined ? {} : { partB }),
     ...(partC === undefined ? {} : { partC }),
     disclaimer: catalog.disclaimer ?? DEFAULT_NON_OFFICIAL_DISCLAIMER,
@@ -720,17 +731,16 @@ export class PartBRuleEngine {
     }
 
     // Check bay completion when stopped while overlapping the bay:
-    // - Explicit park confirmation (handbrake/P): allowed directly in dedicated s_park/l_park drills,
-    //   and requires reverseArmed in full_part_b so a forward drive-in stop cannot falsely grade a bay.
-    // - Implicit 0.8s stop-hold: requires reverseArmed AND vehicle substantially inside bay (0.25 m margin)
+    // - Both explicit park confirmation (handbrake/P) and implicit 0.8s stop-hold strictly require
+    //   reverseArmed so driving forward into an S-bay or L-bay can never falsely grade as a pass.
+    // - Implicit 0.8s stop-hold additionally requires vehicle substantially inside bay (0.25 m margin)
     //   so a brief pause mid-maneuver does not prematurely terminate grading.
     const overlappingBay = obbIntersectsObb(vehicleObb, bayObb);
     const centerInBay = obbContainsPoint(bayObb, vehicleObb.center, 0.35);
     const substantiallyInBay = obbContainsObb(bayObb, vehicleObb, 0.25);
     const stationary = tick.speedMps < STATIONARY_SPEED_MPS;
     const parkingConfirmed = tick.handbrakeEngaged || tick.gear === 'P';
-    const canConfirmPark =
-      parkingConfirmed && (this.station === bayKind || fsm.reverseArmed);
+    const canConfirmPark = parkingConfirmed && fsm.reverseArmed;
     const canHoldAutoGrade = fsm.reverseArmed && substantiallyInBay;
 
     if (stationary && overlappingBay && centerInBay && (canConfirmPark || canHoldAutoGrade)) {
@@ -966,9 +976,12 @@ export class PartBRuleEngine {
     if (fsm.completed) {
       return false;
     }
+    // Anchor strictly inside the 15% slope_zone OBB (never on the lower entry apron).
     const inSlopeZone =
-      tick.slopeGradeRatio >= HILL_MIN_GRADE_RATIO ||
-      (this.slopeZone !== undefined && obbContainsPoint(this.slopeZone.obb, vehicleObb.center, 0));
+      this.slopeZone !== undefined
+        ? obbContainsPoint(this.slopeZone.obb, vehicleObb.center, 0) &&
+          tick.slopeGradeRatio >= HILL_MIN_GRADE_RATIO
+        : tick.slopeGradeRatio >= HILL_MIN_GRADE_RATIO;
 
     if (!inSlopeZone || tick.gear === 'R') {
       return false;
@@ -1091,6 +1104,7 @@ export class PartBRuleEngine {
     if (
       this.station === 's_park' &&
       !this.sBayFsm.completed &&
+      this.sBayFsm.reverseArmed &&
       this.sBayZone &&
       obbIntersectsObb(vehicleObb, this.sBayZone.obb)
     ) {
@@ -1101,6 +1115,7 @@ export class PartBRuleEngine {
     if (
       this.station === 'l_park' &&
       !this.lBayFsm.completed &&
+      this.lBayFsm.reverseArmed &&
       this.lBayZone &&
       obbIntersectsObb(vehicleObb, this.lBayZone.obb)
     ) {
@@ -1171,6 +1186,7 @@ export class PartBRuleEngine {
     const completedAtIso = options?.completedAtIso ?? new Date().toISOString();
     const durationMs =
       this.firstTickMs !== null ? Math.max(0, this.lastTickMs - this.firstTickMs) : 0;
+    const evaluationComplete = this.getSnapshot().status !== 'in_progress';
 
     return buildYellowSheetReport({
       reportId: this.reportId,
@@ -1181,6 +1197,7 @@ export class PartBRuleEngine {
       completedAtIso,
       durationMs,
       partBSummary: this.cachedSummary,
+      evaluationComplete,
       ...(options?.partCObservations === undefined
         ? {}
         : { partCObservations: options.partCObservations }),

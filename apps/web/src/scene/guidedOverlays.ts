@@ -500,6 +500,9 @@ export function createGuidedOverlayRig(
           material.dispose();
         }
       } else if (obj instanceof THREE.Mesh) {
+        if (obj instanceof THREE.InstancedMesh) {
+          obj.dispose();
+        }
         obj.geometry.dispose();
         const material = obj.material;
         if (Array.isArray(material)) {

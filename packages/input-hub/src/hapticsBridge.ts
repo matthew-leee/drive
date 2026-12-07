@@ -71,7 +71,10 @@ export class WebFallbackHapticBridge implements HapticClutchBridge {
         this.nav.vibrate(45);
         return;
       }
-      // bite_continuous: guard against >20 Hz vibration calls
+      // bite_continuous: guard against >20 Hz vibration calls, resetting on sim-clock rewind
+      if (command.timestampMs < this.lastContinuousMs) {
+        this.lastContinuousMs = -Infinity;
+      }
       if (command.timestampMs - this.lastContinuousMs < this.minContinuousIntervalMs) {
         return;
       }
@@ -87,6 +90,7 @@ export class WebFallbackHapticBridge implements HapticClutchBridge {
   }
 
   stop(): void {
+    this.lastContinuousMs = -Infinity;
     if (typeof this.nav?.vibrate === 'function') {
       try {
         this.nav.vibrate(0);

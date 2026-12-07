@@ -110,6 +110,12 @@ export interface YellowSheetReport {
   readonly completedAtIso: string;
   readonly durationMs: number;
   readonly resultState: ExamResultState;
+  /**
+   * False when generated mid-run (e.g. Yellow Sheet preview while still driving) or
+   * finalized before all required stations were completed. Omitted on legacy fixtures
+   * that represent completed evaluations.
+   */
+  readonly evaluationComplete?: boolean;
   readonly partB?: PartGradingSummary;
   readonly partC?: PartGradingSummary;
   readonly disclaimer: BilingualText;

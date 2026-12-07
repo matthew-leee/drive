@@ -308,4 +308,51 @@ describe('DRV-004: Fixed 60 Hz Rapier3D VehicleSimulation', () => {
     });
     expect(offCmd?.mode).toBe('off');
   });
+
+  it('DRV-012 P1-2: reset() arms one-shot off to cancel looping native haptics and handles sim-clock rewind', () => {
+    const emitter = new HapticClutchEmitter(18);
+    // Active continuous bite at high sim timestamp (t = 120,000 ms)
+    const biteBefore = emitter.evaluate({
+      timestampMs: 120_000,
+      justStalled: false,
+      biteIntensity: 0.7,
+      engineRpm: 1100,
+      idleRpm: 800,
+    });
+    expect(biteBefore?.mode).toBe('bite_continuous');
+
+    // Micro-Drill Retry resets simulation & clock back near 0
+    emitter.reset();
+
+    // First zero-bite tick after reset MUST emit one-shot 'off' so looping native players stop
+    const offAfterReset = emitter.evaluate({
+      timestampMs: 16,
+      justStalled: false,
+      biteIntensity: 0,
+      engineRpm: 800,
+      idleRpm: 800,
+    });
+    expect(offAfterReset?.mode).toBe('off');
+
+    // Second zero-bite tick returns null (no redundant off flood)
+    expect(
+      emitter.evaluate({
+        timestampMs: 32,
+        justStalled: false,
+        biteIntensity: 0,
+        engineRpm: 800,
+        idleRpm: 800,
+      }),
+    ).toBeNull();
+
+    // Subsequent bite_continuous at rewound clock resumes immediately
+    const biteAfter = emitter.evaluate({
+      timestampMs: 100,
+      justStalled: false,
+      biteIntensity: 0.6,
+      engineRpm: 1000,
+      idleRpm: 800,
+    });
+    expect(biteAfter?.mode).toBe('bite_continuous');
+  });
 });

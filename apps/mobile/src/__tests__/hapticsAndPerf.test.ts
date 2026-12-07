@@ -220,6 +220,29 @@ describe('CapacitorHapticClutchBridge rate limiting', () => {
     bridge.stop();
     expect(plugin.applyCommandMock).toHaveBeenCalledTimes(1);
   });
+
+  it('DRV-012 P1-2: resets continuous throttle on sim-clock rewind (Micro-Drill Retry) and stop()', () => {
+    const plugin = createMockPlugin();
+    const bridge = new CapacitorHapticClutchBridge(plugin);
+
+    // High sim-clock timestamp before Retry
+    bridge.dispatch(biteCommand(120_000, 0.6));
+    expect(plugin.applyCommandMock).toHaveBeenCalledTimes(1);
+
+    // Worker resets sim clock back to ~16 ms -> must NOT be silenced until t=120,050!
+    bridge.dispatch(biteCommand(16, 0.6));
+    expect(plugin.applyCommandMock).toHaveBeenCalledTimes(2);
+    // Still throttled within 50 ms on the fresh clock domain
+    bridge.dispatch(biteCommand(32, 0.6));
+    expect(plugin.applyCommandMock).toHaveBeenCalledTimes(2);
+    bridge.dispatch(biteCommand(66, 0.6));
+    expect(plugin.applyCommandMock).toHaveBeenCalledTimes(3);
+
+    // Explicit stop() also clears throttle state
+    bridge.stop();
+    bridge.dispatch(biteCommand(70, 0.6));
+    expect(plugin.applyCommandMock).toHaveBeenCalledTimes(4);
+  });
 });
 
 describe('ThermalSoakLogger', () => {

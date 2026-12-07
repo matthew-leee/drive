@@ -12,6 +12,7 @@ export class HapticClutchEmitter {
   private lastEmitMs = -Infinity;
   private lastMode: HapticClutchCommand['mode'] = 'off';
   private stallShudderUntilMs = -Infinity;
+  private pendingResetOff = false;
 
   constructor(targetHz = 18) {
     const clampedHz = Math.max(15, Math.min(20, targetHz));
@@ -22,6 +23,8 @@ export class HapticClutchEmitter {
     this.lastEmitMs = -Infinity;
     this.lastMode = 'off';
     this.stallShudderUntilMs = -Infinity;
+    // Arm a one-shot 'off' emission so any active native looping haptic player is stopped after reset.
+    this.pendingResetOff = true;
   }
 
   /**
@@ -37,11 +40,18 @@ export class HapticClutchEmitter {
   }): HapticClutchCommand | null {
     const { timestampMs, justStalled, biteIntensity, engineRpm, idleRpm } = params;
 
+    // Guard against sim-clock rewind across worker resets.
+    if (timestampMs < this.lastEmitMs) {
+      this.lastEmitMs = -Infinity;
+      this.stallShudderUntilMs = -Infinity;
+    }
+
     // Immediate 250 ms shudder burst on stall (never delayed by continuous throttle)
     if (justStalled) {
       this.lastEmitMs = timestampMs;
       this.lastMode = 'stall_shudder';
       this.stallShudderUntilMs = timestampMs + STALL_SHUDDER_DURATION_MS;
+      this.pendingResetOff = false;
       return {
         mode: 'stall_shudder',
         intensity: 1.0,
@@ -60,9 +70,10 @@ export class HapticClutchEmitter {
 
     const activeBite = biteIntensity >= 0.03;
     if (!activeBite) {
-      if (this.lastMode !== 'off') {
+      if (this.lastMode !== 'off' || this.pendingResetOff) {
         this.lastEmitMs = timestampMs;
         this.lastMode = 'off';
+        this.pendingResetOff = false;
         return {
           mode: 'off',
           intensity: 0,
@@ -73,6 +84,8 @@ export class HapticClutchEmitter {
       }
       return null;
     }
+
+    this.pendingResetOff = false;
 
     // Continuous bite-point updates throttled strictly to 15-20 Hz
     if (

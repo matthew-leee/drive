@@ -230,5 +230,15 @@ describe('DRV-006: UnifiedInputHub Multi-Source Normalization & Latching', () =>
     webBridge.dispatch(cmd(420, 'off'));
     expect(vibrateMock).toHaveBeenCalledTimes(4);
     expect(vibrateMock).toHaveBeenLastCalledWith(0);
+
+    // DRV-012 P1-2: sim-clock rewind (worker reset / Micro-Drill Retry) resets throttle cleanly
+    webBridge.dispatch(cmd(120_000));
+    expect(vibrateMock).toHaveBeenCalledTimes(5);
+    webBridge.dispatch(cmd(16));
+    expect(vibrateMock).toHaveBeenCalledTimes(6);
+    webBridge.dispatch(cmd(32)); // still throttled (< 45 ms)
+    expect(vibrateMock).toHaveBeenCalledTimes(6);
+    webBridge.dispatch(cmd(65)); // accepted (>= 45 ms)
+    expect(vibrateMock).toHaveBeenCalledTimes(7);
   });
 });

@@ -127,6 +127,12 @@ export class KeyboardInputAdapter {
       if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
         return;
       }
+      if (
+        e.code === 'Space' &&
+        (e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement)
+      ) {
+        return;
+      }
       if (PREVENT_DEFAULT_CODES.has(e.code)) {
         e.preventDefault();
       }

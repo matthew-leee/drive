@@ -91,6 +91,30 @@ function makeEngine(spec: VehicleSpec, station: PartBStationId, reportId: string
   return new PartBRuleEngine({ examMode: 'mock_part_b', vehicleSpec: spec, station, reportId });
 }
 
+/**
+ * Reverses the vehicle 0.20 m into the target bay pose (arming the reverse FSM honestly)
+ * and stops with handbrake engaged.
+ */
+function parkByReversing(
+  engine: PartBRuleEngine,
+  x: number,
+  z: number,
+  yaw: number,
+  runId: number,
+) {
+  const fwdX = -Math.sin(yaw);
+  const fwdZ = -Math.cos(yaw);
+  // Start 0.20 m forward along heading, then reverse in two 0.10 m steps to (x, z)
+  engine.step(
+    makeTick({ x: x + fwdX * 0.2, z: z + fwdZ * 0.2, yaw, speed: 0.5, gear: 'R' }, nextTs(runId)),
+  );
+  engine.step(
+    makeTick({ x: x + fwdX * 0.1, z: z + fwdZ * 0.1, yaw, speed: 0.5, gear: 'R' }, nextTs(runId)),
+  );
+  engine.step(makeTick({ x, z, yaw, speed: 0.5, gear: 'R' }, nextTs(runId)));
+  return engine.step(makeTick({ x, z, yaw, speed: 0, gear: 'R', handbrake: true }, nextTs(runId)));
+}
+
 const HATCH = PHASE1_VEHICLE_SPECS.hatchback_1a;
 const VAN = PHASE1_VEHICLE_SPECS.van_2;
 const VAN_A = PHASE1_VEHICLE_SPECS.van_2a;
@@ -119,7 +143,7 @@ describe('DRV-011 PartB golden — hazard contacts (TD553-B-06)', () => {
   it('clean S park yields 0 faults and PART_B_PASS', () => {
     tickCounter = 0;
     const engine = makeEngine(HATCH, 's_park', 'golden-s-clean');
-    const r = engine.step(makeTick({ x: -26, z: -22, yaw: Math.PI, handbrake: true }, nextTs(1)));
+    const r = parkByReversing(engine, -26, -22, Math.PI, 1);
     expect(r.newFaults).toHaveLength(0);
     expect(engine.getSummary().events).toHaveLength(0);
     expect(engine.getSummary().seriousCount).toBe(0);
@@ -130,7 +154,7 @@ describe('DRV-011 PartB golden — hazard contacts (TD553-B-06)', () => {
   it('clean L park yields 0 faults and PART_B_PASS', () => {
     tickCounter = 0;
     const engine = makeEngine(HATCH, 'l_park', 'golden-l-clean');
-    engine.step(makeTick({ x: 4, z: -28, yaw: Math.PI, handbrake: true }, nextTs(2)));
+    parkByReversing(engine, 4, -28, Math.PI, 2);
     expect(engine.getSummary().events).toHaveLength(0);
     expect(engine.getSummary().seriousCount).toBe(0);
     expect(engine.getSnapshot().completedStations).toContain('l_park');
@@ -226,9 +250,7 @@ describe('DRV-011 PartB golden — bay alignment', () => {
     tickCounter = 0;
     const engine = makeEngine(HATCH, 's_park', 'golden-bay-serious');
     // Center within bay margin so grading triggers: cx=-25 gives 0.55 m overhang.
-    const r = engine.step(
-      makeTick({ x: -25.0, z: -22, yaw: Math.PI, handbrake: true }, nextTs(6)),
-    );
+    const r = parkByReversing(engine, -25.0, -22, Math.PI, 6);
     expect(r.newFaults.some((f) => f.itemId === 'TD553-B-01' && f.severity === 'serious')).toBe(
       true,
     );
@@ -239,7 +261,7 @@ describe('DRV-011 PartB golden — bay alignment', () => {
     tickCounter = 0;
     const engine = makeEngine(HATCH, 's_park', 'golden-bay-skew');
     const yaw = Math.PI + (13 * Math.PI) / 180;
-    const r = engine.step(makeTick({ x: -26, z: -22, yaw, handbrake: true }, nextTs(7)));
+    const r = parkByReversing(engine, -26, -22, yaw, 7);
     expect(r.newFaults).toHaveLength(1);
     expect(r.newFaults[0]?.itemId).toBe('TD553-B-01');
     expect(r.newFaults[0]?.severity).toBe('minor');
@@ -294,7 +316,7 @@ describe('DRV-011 PartB golden — LGV 1.0 m rear box (TD553-B-03)', () => {
   it('engine: van_2 compliant L park passes with 0 faults', () => {
     tickCounter = 0;
     const engine = makeEngine(VAN, 'l_park', 'golden-lgv-pass');
-    engine.step(makeTick({ x: 4, z: -28.15, yaw: Math.PI, handbrake: true }, nextTs(8)));
+    parkByReversing(engine, 4, -28.15, Math.PI, 8);
     expect(engine.getSummary().events).toHaveLength(0);
     expect(engine.finalize().resultState).toBe('PART_B_PASS');
   });
@@ -302,7 +324,7 @@ describe('DRV-011 PartB golden — LGV 1.0 m rear box (TD553-B-03)', () => {
   it('engine: van_2a compliant L park passes with 0 faults', () => {
     tickCounter = 0;
     const engine = makeEngine(VAN_A, 'l_park', 'golden-lgva-pass');
-    engine.step(makeTick({ x: 4, z: -28.15, yaw: Math.PI, handbrake: true }, nextTs(9)));
+    parkByReversing(engine, 4, -28.15, Math.PI, 9);
     expect(engine.getSummary().events).toHaveLength(0);
     expect(engine.finalize().resultState).toBe('PART_B_PASS');
   });
@@ -310,7 +332,7 @@ describe('DRV-011 PartB golden — LGV 1.0 m rear box (TD553-B-03)', () => {
   it('engine: van_2 short-of-box (1.15 m) logs only TD553-B-03 serious and fails', () => {
     tickCounter = 0;
     const engine = makeEngine(VAN, 'l_park', 'golden-lgv-fail');
-    const r = engine.step(makeTick({ x: 4, z: -27.5, yaw: Math.PI, handbrake: true }, nextTs(10)));
+    const r = parkByReversing(engine, 4, -27.5, Math.PI, 10);
     expect(r.newFaults).toHaveLength(1);
     expect(r.newFaults[0]?.itemId).toBe('TD553-B-03');
     expect(r.newFaults[0]?.severity).toBe('serious');
@@ -320,7 +342,7 @@ describe('DRV-011 PartB golden — LGV 1.0 m rear box (TD553-B-03)', () => {
   it('engine: van_2 overhung (-0.10 m) logs TD553-B-03 (bay overhang coexists)', () => {
     tickCounter = 0;
     const engine = makeEngine(VAN, 'l_park', 'golden-lgv-overhang');
-    const r = engine.step(makeTick({ x: 4, z: -28.75, yaw: Math.PI, handbrake: true }, nextTs(11)));
+    const r = parkByReversing(engine, 4, -28.75, Math.PI, 11);
     expect(r.newFaults.some((f) => f.itemId === 'TD553-B-03' && f.severity === 'serious')).toBe(
       true,
     );
@@ -335,7 +357,7 @@ describe('DRV-011 PartB golden — LGV 1.0 m rear box (TD553-B-03)', () => {
   it('engine: hatchback L park at same pose is not subject to B-03', () => {
     tickCounter = 0;
     const engine = makeEngine(HATCH, 'l_park', 'golden-hatch-l');
-    const r = engine.step(makeTick({ x: 4, z: -27.5, yaw: Math.PI, handbrake: true }, nextTs(12)));
+    const r = parkByReversing(engine, 4, -27.5, Math.PI, 12);
     expect(r.newFaults).toHaveLength(0);
     expect(engine.finalize().resultState).toBe('PART_B_PASS');
   });
@@ -642,7 +664,7 @@ describe('DRV-011 PartB golden — dry steering (TD553-B-07)', () => {
     expect(engine.finalize().resultState).toBe('PART_B_FAIL');
   });
 
-  it('rolling steering sweep produces 0 faults', () => {
+  it('rolling steering sweep produces 0 faults and passes once slope completes', () => {
     tickCounter = 0;
     const engine = makeEngine(HATCH, 'slope_start', 'golden-dry-rolling');
     let ts = 1000;
@@ -651,17 +673,24 @@ describe('DRV-011 PartB golden — dry steering (TD553-B-07)', () => {
       ts += 100;
     }
     expect(engine.getSummary().events).toHaveLength(0);
+    // Before station completion, peekReport must report incomplete (never fake PASS)
+    expect(engine.peekReport().evaluationComplete).toBe(false);
+    // Complete slope_start cleanly
+    engine.step(makeTick({ x: 30, z: 20, yaw: 0, speed: 0, gear: 'D', slope: 0.15 }, ts + 100));
+    engine.step(makeTick({ x: 30, z: 18.5, yaw: 0, speed: 1, gear: 'D', slope: 0.15 }, ts + 200));
     expect(engine.finalize().resultState).toBe('PART_B_PASS');
   });
 
-  it('single dry steer is minor PASS', () => {
+  it('single dry steer is minor PASS once station completes', () => {
     tickCounter = 0;
     const engine = makeEngine(HATCH, 'slope_start', 'golden-dry-1x');
-    engine.step(makeTick({ x: 0, z: 0, yaw: 0, speed: 0, steer: 0 }, 1000));
-    engine.step(makeTick({ x: 0, z: 0, yaw: 0, speed: 0, steer: 0.55 }, 1100));
+    engine.step(makeTick({ x: 30, z: 20, yaw: 0, speed: 0, steer: 0, slope: 0.15 }, 1000));
+    engine.step(makeTick({ x: 30, z: 20, yaw: 0, speed: 0, steer: 0.55, slope: 0.15 }, 1100));
     const events = engine.getSummary().events.filter((e) => e.itemId === 'TD553-B-07');
     expect(events).toHaveLength(1);
     expect(events[0]?.severity).toBe('minor');
+    // Complete slope pullaway
+    engine.step(makeTick({ x: 30, z: 18.5, yaw: 0, speed: 1, steer: 0, slope: 0.15 }, 1200));
     expect(engine.finalize().resultState).toBe('PART_B_PASS');
   });
 });
@@ -869,9 +898,10 @@ describe('DRV-011 PartB golden — combined reports + language', () => {
   it('engine finalize: clean S park yields PART_B_PASS with disclaimer and clean language', () => {
     tickCounter = 0;
     const engine = makeEngine(HATCH, 's_park', 'golden-fin-clean');
-    engine.step(makeTick({ x: -26, z: -22, yaw: Math.PI, handbrake: true }, nextTs(50)));
+    parkByReversing(engine, -26, -22, Math.PI, 50);
     const report = engine.finalize({ completedAtIso: '2026-12-07T00:05:00.000Z' });
     expect(report.resultState).toBe('PART_B_PASS');
+    expect(report.evaluationComplete).toBe(true);
     expect(report.disclaimer).toEqual(DEFAULT_NON_OFFICIAL_DISCLAIMER);
     for (const e of report.partB?.events ?? []) {
       expect(findMainlandMandarinisms(e.detail.zhHK)).toEqual([]);
@@ -962,7 +992,7 @@ describe('DRV-009 audit regression suite (P1 & P2 fixes)', () => {
       station: 's_park',
       reportId: 'reg-no-fake-part-c',
     });
-    engine.step(makeTick({ x: -26, z: -22, yaw: Math.PI, handbrake: true }, 1000));
+    parkByReversing(engine, -26, -22, Math.PI, 60);
     const report = engine.finalize();
     expect(report.partC).toBeUndefined();
     expect(report.resultState).toBe('PART_B_PASS');
@@ -989,11 +1019,16 @@ describe('DRV-009 audit regression suite (P1 & P2 fixes)', () => {
     // Peeking must NOT mark s_park completed or emit bay-overhang faults
     const peeked = engine.peekReport();
     expect(peeked.partB?.seriousCount).toBe(0);
+    expect(peeked.evaluationComplete).toBe(false);
+    expect(peeked.partB?.passed).toBe(false);
+    expect(peeked.resultState).not.toBe('PART_B_PASS');
     expect(engine.getSnapshot().completedStations).toEqual([]);
     expect(engine.getSnapshot().status).toBe('in_progress');
 
-    // Subsequent clean park inside S-bay still grades cleanly and passes!
-    engine.step(makeTick({ x: -26, z: -22, yaw: Math.PI, speed: 0, handbrake: true }, 2000));
+    // Subsequent clean reverse park inside S-bay still grades cleanly and passes!
+    engine.step(makeTick({ x: -26, z: -21.8, yaw: Math.PI, speed: 0.5, gear: 'R' }, 1500));
+    engine.step(makeTick({ x: -26, z: -22.0, yaw: Math.PI, speed: 0.5, gear: 'R' }, 1800));
+    engine.step(makeTick({ x: -26, z: -22.0, yaw: Math.PI, speed: 0, gear: 'R', handbrake: true }, 2000));
     expect(engine.getSnapshot().completedStations).toEqual(['s_park']);
     expect(engine.getSnapshot().status).toBe('passed');
 
@@ -1001,6 +1036,7 @@ describe('DRV-009 audit regression suite (P1 & P2 fixes)', () => {
     const fin1 = engine.finalize();
     const fin2 = engine.finalize();
     expect(fin2).toBe(fin1);
+    expect(fin1.evaluationComplete).toBe(true);
     expect(fin1.resultState).toBe('PART_B_PASS');
     expect(fin1.partB?.events).toHaveLength(0);
   });
@@ -1042,5 +1078,63 @@ describe('DRV-009 audit regression suite (P1 & P2 fixes)', () => {
     autoEngine.step(makeTick({ x: 0, z: 0, yaw: 0, speed: 0, stalled: false }, 1000));
     autoEngine.step(makeTick({ x: 0, z: 0, yaw: 0, speed: 0, stalled: true }, 1100));
     expect(autoEngine.getSummary().events.filter((e) => e.itemId === 'TD553-B-09')).toHaveLength(0);
+  });
+
+  it('DRV-012 P1-1: incomplete exam never produces PART_B_PASS in peekReport() or finalize()', () => {
+    for (const examMode of ['mock_part_b', 'mock_combined', 'micro_drill', 'guided'] as const) {
+      const engine = new PartBRuleEngine({
+        examMode,
+        vehicleSpec: HATCH,
+        station: 'full_part_b',
+        reportId: `drv012-incomplete-${examMode}`,
+      });
+      expect(engine.getSnapshot().status).toBe('in_progress');
+      const peek = engine.peekReport();
+      expect(peek.evaluationComplete).toBe(false);
+      expect(peek.partB?.passed).toBe(false);
+      expect(peek.resultState).toBe('PART_B_FAIL');
+
+      const fin = engine.finalize();
+      expect(fin.evaluationComplete).toBe(false);
+      expect(fin.partB?.passed).toBe(false);
+      expect(fin.resultState).toBe('PART_B_FAIL');
+    }
+  });
+
+  it('DRV-012 P2-1 (R1): driving forward into s_park or l_park without reversing never passes', () => {
+    // Dedicated s_park forward drive-in + handbrake
+    const sEngine = makeEngine(HATCH, 's_park', 'drv012-r1-s');
+    sEngine.step(makeTick({ x: -26, z: -20, yaw: 0, speed: 0.8, gear: 'D' }, 1000));
+    sEngine.step(makeTick({ x: -26, z: -22, yaw: 0, speed: 0.8, gear: 'D' }, 2000));
+    sEngine.step(makeTick({ x: -26, z: -22, yaw: 0, speed: 0, gear: 'D', handbrake: true }, 3000));
+    expect(sEngine.getSnapshot().status).toBe('in_progress');
+    expect(sEngine.getSnapshot().completedStations).toEqual([]);
+    expect(sEngine.finalize().evaluationComplete).toBe(false);
+    expect(sEngine.finalize().resultState).toBe('PART_B_FAIL');
+
+    // Dedicated l_park forward drive-in + handbrake
+    const lEngine = makeEngine(HATCH, 'l_park', 'drv012-r1-l');
+    lEngine.step(makeTick({ x: 4, z: -25, yaw: 0, speed: 0.8, gear: 'D' }, 1000));
+    lEngine.step(makeTick({ x: 4, z: -28, yaw: 0, speed: 0.8, gear: 'D' }, 2000));
+    lEngine.step(makeTick({ x: 4, z: -28, yaw: 0, speed: 0, gear: 'D', handbrake: true }, 3000));
+    expect(lEngine.getSnapshot().status).toBe('in_progress');
+    expect(lEngine.getSnapshot().completedStations).toEqual([]);
+    expect(lEngine.finalize().evaluationComplete).toBe(false);
+    expect(lEngine.finalize().resultState).toBe('PART_B_FAIL');
+  });
+
+  it('DRV-012 P2-2: stopping on ramp entry apron (z=32, outside slope_zone) never completes slope_start', () => {
+    const engine = makeEngine(VAN, 'slope_start', 'drv012-apron');
+    // Entry apron at z=32 has grade ~0.075 >= 0.04, but is OUTSIDE slope_zone OBB (z in [10, 30])
+    engine.step(makeTick({ x: 30, z: 32.0, yaw: 0, speed: 0, gear: '1', slope: 0.075 }, 1000));
+    engine.step(makeTick({ x: 30, z: 30.5, yaw: 0, speed: 1.0, gear: '1', slope: 0.13 }, 2000));
+    expect(engine.getSnapshot().completedStations).toEqual([]);
+    expect(engine.getSnapshot().status).toBe('in_progress');
+
+    // Now stop properly inside slope_zone (z=20, 15% incline) and climb 1.5 m -> completes!
+    engine.step(makeTick({ x: 30, z: 20.0, yaw: 0, speed: 0, gear: '1', slope: 0.15 }, 3000));
+    engine.step(makeTick({ x: 30, z: 18.5, yaw: 0, speed: 1.0, gear: '1', slope: 0.15 }, 4000));
+    expect(engine.getSnapshot().completedStations).toContain('slope_start');
+    expect(engine.finalize().resultState).toBe('PART_B_PASS');
   });
 });
