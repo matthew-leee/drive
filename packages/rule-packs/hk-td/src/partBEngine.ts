@@ -1227,7 +1227,7 @@ export class PartBRuleEngine {
       return this.cachedFinalReport;
     }
     const report = this.peekReport(options);
-    if (!hasCustomOptions) {
+    if (!hasCustomOptions && report.evaluationComplete !== false) {
       this.cachedFinalReport = report;
     }
     return report;

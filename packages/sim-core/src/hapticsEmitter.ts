@@ -20,11 +20,13 @@ export class HapticClutchEmitter {
   }
 
   reset(): void {
+    // Only arm a one-shot 'off' emission if haptics were previously active,
+    // avoiding spurious navigator.vibrate(0) browser console warnings on cold start.
+    const wasActive = this.lastMode !== 'off';
     this.lastEmitMs = -Infinity;
     this.lastMode = 'off';
     this.stallShudderUntilMs = -Infinity;
-    // Arm a one-shot 'off' emission so any active native looping haptic player is stopped after reset.
-    this.pendingResetOff = true;
+    this.pendingResetOff = wasActive;
   }
 
   /**

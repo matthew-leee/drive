@@ -309,8 +309,20 @@ describe('DRV-004: Fixed 60 Hz Rapier3D VehicleSimulation', () => {
     expect(offCmd?.mode).toBe('off');
   });
 
-  it('DRV-012 P1-2: reset() arms one-shot off to cancel looping native haptics and handles sim-clock rewind', () => {
+  it('DRV-012 P1-2: reset() arms one-shot off only when active (no cold-start noise) and handles sim-clock rewind', () => {
     const emitter = new HapticClutchEmitter(18);
+    // Cold-start reset while already 'off' must NOT emit spurious 'off' (avoids Chrome vibrate warning)
+    emitter.reset();
+    expect(
+      emitter.evaluate({
+        timestampMs: 16,
+        justStalled: false,
+        biteIntensity: 0,
+        engineRpm: 800,
+        idleRpm: 800,
+      }),
+    ).toBeNull();
+
     // Active continuous bite at high sim timestamp (t = 120,000 ms)
     const biteBefore = emitter.evaluate({
       timestampMs: 120_000,
