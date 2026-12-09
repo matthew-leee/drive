@@ -27,6 +27,10 @@ Thumbs.db
 *.log
 MEMORY.md
 
+# Local geospatial/3D raw data packs (gigabytes of HK Gov 3DVM / LiDAR zips)
+temp/
+docs/m1-blue-pool-research/pipeline/spot_scenes/
+
 # Native mobile build artifacts (Capacitor)
 apps/mobile/ios/App/Pods/
 apps/mobile/ios/DerivedData/

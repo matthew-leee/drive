@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Milestone 1 Route-Fidelity Proof Gate — Happy Valley Blue Pool Road (跑馬地藍塘道線)</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<style>
+  :root {
+    --bg: #090d16;
+    --bg-elev: #111827;
+    --bg-card: #151e2e;
+    --bg-soft: #1b263b;
+    --border: rgba(148, 163, 184, 0.16);
+    --border-strong: rgba(148, 163, 184, 0.28);
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+    --amber: #f5b800;
+    --amber-soft: rgba(245, 184, 0, 0.14);
+    --red: #f43f5e;
+    --red-soft: rgba(244, 63, 94, 0.14);
+    --green: #10b981;
+    --green-soft: rgba(16, 185, 129, 0.14);
+    --blue: #38bdf8;
+    --blue-soft: rgba(56, 189, 248, 0.14);
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.14);
+    --radius: 14px;
+    --shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "PingFang HK", "Noto Sans TC", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 15% -10%, rgba(56, 189, 248, 0.09), transparent 60%),
+                radial-gradient(900px 500px at 85% 0%, rgba(245, 184, 0, 0.08), transparent 55%),
+                var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+  code {
+    background: rgba(148, 163, 184, 0.12);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    padding: 0.12em 0.42em;
+    border-radius: 5px;
+    color: #e2e8f0;
+    overflow-wrap: anywhere;
+  }
+  html, body { overflow-x: clip; }
+  .panel, .spot-card, .callout, .pipe-step, .gate-item { min-width: 0; }
+  .panel svg { max-width: 100%; height: auto; }
+  @media (max-width: 720px) {
+    .topbar { position: static; }
+    .topbar-inner { padding: 10px 14px; gap: 10px; }
+    .container { padding: 18px 14px 64px; }
+    .hero { padding: 22px 18px; }
+    .callout-grid { grid-template-columns: 1fr; }
+    .spot-card { padding: 14px; }
+  }
+
+  /* Sticky Topbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 1000;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    background: rgba(9, 13, 22, 0.88);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1380px; margin: 0 auto; padding: 12px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; color: var(--text); }
+  .brand-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 7px;
+    background: #fff; color: #dc2626; border: 2.5px solid #dc2626;
+    font-weight: 900; font-size: 15px; line-height: 1;
+    box-shadow: 0 2px 10px rgba(220, 38, 38, 0.35);
+  }
+  .nav-links { display: flex; gap: 6px; flex-wrap: wrap; }
+  .nav-links a {
+    color: var(--text-muted); font-size: 13px; font-weight: 600;
+    padding: 6px 11px; border-radius: 999px; transition: all 0.15s ease;
+  }
+  .nav-links a:hover { color: var(--text); background: rgba(255,255,255,0.08); text-decoration: none; }
+  .nav-cta { background: var(--amber) !important; color: #0b101b !important; }
+
+  .container { max-width: 1380px; margin: 0 auto; padding: 28px 24px 96px; }
+
+  /* Hero */
+  .hero {
+    background: linear-gradient(145deg, rgba(21, 30, 46, 0.96), rgba(13, 19, 32, 0.98));
+    border: 1px solid var(--border-strong);
+    border-radius: 20px; padding: 36px 38px 32px; box-shadow: var(--shadow);
+    position: relative; overflow: hidden;
+  }
+  .hero::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(600px 260px at 95% 5%, rgba(245, 184, 0, 0.12), transparent 70%);
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--amber); background: var(--amber-soft); border: 1px solid rgba(245, 184, 0, 0.28);
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 14px;
+  }
+  h1 { margin: 0 0 12px; font-size: clamp(26px, 3.4vw, 42px); line-height: 1.15; letter-spacing: -0.025em; font-weight: 800; }
+  .hero-sub { max-width: 960px; font-size: 16px; color: #cbd5e1; margin: 0 0 22px; }
+  .callout-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 24px; }
+  .callout {
+    border-radius: 12px; padding: 15px 18px; font-size: 14px;
+  }
+  .callout-amber { background: rgba(245,184,0,0.09); border: 1px solid rgba(245,184,0,0.3); border-left: 4px solid var(--amber); }
+  .callout-red { background: rgba(244,63,94,0.09); border: 1px solid rgba(244,63,94,0.3); border-left: 4px solid var(--red); }
+  .callout-green { background: rgba(16,185,129,0.09); border: 1px solid rgba(16,185,129,0.3); border-left: 4px solid var(--green); }
+  .callout > strong:first-child { display: block; margin-bottom: 6px; font-size: 14.5px; color: var(--text); }
+  .callout strong { color: #f8fafc; }
+
+  .hero-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; }
+  .stat-card { background: rgba(9,13,22,0.62); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; }
+  .stat-val { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+  section { margin-top: 56px; scroll-margin-top: 76px; }
+  .section-head {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    margin-bottom: 22px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+  }
+  .section-num {
+    font-family: var(--font-mono); font-size: 12px; color: var(--amber);
+    letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; margin-bottom: 5px;
+  }
+  h2 { margin: 0; font-size: clamp(21px, 2.4vw, 29px); letter-spacing: -0.02em; line-height: 1.2; }
+  .section-desc { color: var(--text-muted); max-width: 780px; margin: 6px 0 0; font-size: 14.5px; }
+
+  /* Cards & Panels */
+  .panel {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow);
+  }
+  .map-split { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; align-items: stretch; }
+  @media (max-width: 980px) { .map-split { grid-template-columns: 1fr; } }
+  #route-map { width: 100%; height: 470px; border-radius: 10px; border: 1px solid var(--border-strong); background: #0f172a; }
+  .overview-img-wrap { display: flex; flex-direction: column; height: 100%; }
+  .overview-img-wrap img { width: 100%; flex: 1; object-fit: cover; border-radius: 10px; border: 1px solid var(--border-strong); cursor: zoom-in; }
+  .legend-row { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-muted); margin-top: 10px; align-items: center; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.8px; }
+  th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: rgba(15, 23, 42, 0.85); color: #cbd5e1; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* Pills */
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .pill-p0 { background: var(--red-soft); color: #fda4af; border: 1px solid rgba(244,63,94,0.35); }
+  .pill-p1 { background: var(--amber-soft); color: #fde68a; border: 1px solid rgba(245,184,0,0.35); }
+  .pill-p2 { background: var(--blue-soft); color: #bae6fd; border: 1px solid rgba(56,189,248,0.35); }
+  .pill-good { background: var(--green-soft); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35); }
+  .pill-cat { background: var(--purple-soft); color: #ddd6fe; border: 1px solid rgba(167,139,250,0.32); }
+
+  /* Quick Spot Jump Bar */
+  .jump-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+  .jump-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--bg-soft); border: 1px solid var(--border); color: var(--text);
+    padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+  }
+  .jump-btn:hover { border-color: var(--amber); color: var(--amber); text-decoration: none; }
+
+  /* 17 Side-by-Side Comparison Cards */
+  .spot-list { display: flex; flex-direction: column; gap: 24px; }
+  .spot-card {
+    background: var(--bg-card); border: 1px solid var(--border-strong);
+    border-radius: 16px; padding: 20px; box-shadow: var(--shadow); scroll-margin-top: 76px;
+  }
+  .spot-header {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+  }
+  .spot-title-wrap { display: flex; align-items: flex-start; gap: 12px; }
+  .spot-num {
+    background: var(--amber); color: #090d16; font-family: var(--font-mono);
+    font-weight: 900; font-size: 12px; padding: 5px 9px; border-radius: 8px; white-space: nowrap; margin-top: 2px;
+  }
+  .spot-card h3 { margin: 0; font-size: 18px; line-height: 1.25; }
+  .spot-zh { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
+  .spot-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+  .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  @media (max-width: 820px) { .compare-grid { grid-template-columns: 1fr; } }
+  .compare-pane {
+    margin: 0; background: #0b111d; border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;
+  }
+  .pane-label {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 800; letter-spacing: 0.04em;
+  }
+  .pane-video { background: rgba(16,185,129,0.16); color: #6ee7b7; border-bottom: 1px solid rgba(16,185,129,0.28); }
+  .pane-gov3d { background: rgba(56,189,248,0.16); color: #7dd3fc; border-bottom: 1px solid rgba(56,189,248,0.28); }
+  .compare-pane img {
+    width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; cursor: zoom-in; background: #0f172a;
+  }
+  .compare-pane figcaption {
+    padding: 8px 12px; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--border);
+  }
+
+  .audit-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (max-width: 760px) { .audit-grid { grid-template-columns: 1fr; } }
+  .audit-box {
+    background: rgba(9,13,22,0.55); border: 1px solid var(--border); border-radius: 10px; padding: 10px 13px;
+  }
+  .audit-trap { border-color: rgba(244,63,94,0.32); background: rgba(244,63,94,0.06); }
+  .audit-delta { border-color: rgba(245,184,0,0.32); background: rgba(245,184,0,0.06); }
+  .audit-k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); font-weight: 700; margin-bottom: 3px; }
+  .audit-v { font-size: 13.5px; color: #e2e8f0; }
+
+  /* Pipeline Flow */
+  .pipeline-flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 16px; }
+  .pipe-step {
+    background: rgba(9,13,22,0.68); border: 1px solid var(--border-strong); border-radius: 12px; padding: 14px 16px;
+  }
+  .pipe-num { font-family: var(--font-mono); color: var(--amber); font-size: 11.5px; font-weight: 800; margin-bottom: 6px; }
+  .pipe-step h4 { margin: 0 0 6px; font-size: 15px; }
+  .pipe-step p { margin: 0; font-size: 13px; color: var(--text-muted); }
+
+  /* Budget & Gate Grid */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+  .gate-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+  .gate-list li {
+    background: rgba(9,13,22,0.58); border: 1px solid var(--border); border-radius: 10px;
+    padding: 11px 14px; font-size: 13.8px; display: flex; gap: 10px; align-items: flex-start;
+  }
+  .gate-check { color: var(--amber); font-weight: 900; font-family: var(--font-mono); }
+
+  /* Lightbox */
+  #lightbox {
+    position: fixed; inset: 0; z-index: 2000; display: none; align-items: center; justify-content: center;
+    background: rgba(5, 8, 15, 0.92); backdrop-filter: blur(6px); padding: 24px; cursor: zoom-out;
+  }
+  #lightbox.open { display: flex; }
+  #lightbox img { max-width: 95vw; max-height: 90vh; border-radius: 12px; border: 1px solid var(--border-strong); box-shadow: 0 24px 60px rgba(0,0,0,0.7); }
+
+  /* Leaflet dark tweaks */
+  .leaflet-popup-content-wrapper { background: #151e2e; color: #f1f5f9; border: 1px solid rgba(148,163,184,0.3); }
+  .leaflet-popup-tip { background: #151e2e; }
+  .pin-div {
+    background: #f5b800; color: #090d16; border: 2px solid #090d16; border-radius: 50%;
+    font-weight: 900; font-size: 11px; font-family: var(--font-mono);
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.55);
+  }
+  .pin-start { background: #10b981; color: #052e16; }
+  .pin-end { background: #f43f5e; color: #fff; }
+  footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--border); color: var(--text-dim); font-size: 12.5px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-badge">學</span>
+      <span>HK 3D Driving Exam Simulator · M1 Route-Fidelity Proof Gate</span>
+    </div>
+    <nav class="nav-links">
+      <a href="#route-map-sec">Map &amp; 3D Overview</a>
+      <a href="#elevation-sec">DTM Slopes</a>
+      <a href="#turn-table">Turn-by-Turn</a>
+      <a href="#comparisons">17 Dashcam vs Gov 3D</a>
+      <a href="#recreation-plan">Recreation Plan</a>
+      <a href="#go-nogo" class="nav-cta">Go/No-Go Gate</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+
+  <section class="hero" style="margin-top:0;">
+    <div class="eyebrow">Milestone 1 Proof-Gate Research &amp; Blueprint · Research Only (Zero Simulator Code Modified)</div>
+    <h1>Happy Valley — Blue Pool Road Route <span style="color:var(--amber);">(跑馬地藍塘道線)</span></h1>
+    <p class="hero-sub">
+      End-to-end geospatial verification, real 1080p driving-test dashcam frame extraction (<code>0n_-g1r-Oyo</code>, cross-checked across 4 HK instructor walkthroughs), and 1:1 local Three.js rendering of official <strong>HK Government 6cm 3D Photo-realistic Models (PLAND)</strong> + <strong>CEDD 0.5m LiDAR DTM</strong> + <strong>HK Transport Department Road Network v2</strong> — proving we can faithfully recreate one authentic HK Part C exam route before unlocking full Milestone 1 (<code>DRV-013</code> → <code>DRV-023</code>).
+    </p>
+
+    <div class="callout-grid">
+      <div class="callout callout-green">
+        <strong>✅ Video Verification Beat Text-Only Blogs</strong>
+        Inspecting actual dashcam footage (<code>0n_-g1r-Oyo</code>, <code>a1KnGXgZwe0</code>, <code>FJHud-IzJj0</code>, <code>VuGEVaQQA_w</code>) proved classic Route 1 turns <strong>directly left from Wong Nai Chung Rd into Sing Woo Rd</strong> (no Shan Kwong / Yik Yam detour!) and revealed real exam signs missed by map APIs: the <code>學</code> Learners Prohibited sign at Blue Pool Rd south, twin <code>30 km/h</code> Test Centre return signs, and the Holly Rd minibus bay trap.
+      </div>
+      <div class="callout callout-red">
+        <strong>🚨 Critical P0 Terrain Bug Caught Before Coding</strong>
+        Comparing official <strong>LandsD 5m DTM</strong> against <strong>CEDD 2020 0.5m Bare-Earth LiDAR</strong> &amp; 6cm PLAND meshes uncovered <strong>+6.6m to +13.5m tree-canopy spikes</strong> on Blue Pool Rd and a <strong>+9.5m footbridge spike</strong> at Wong Nai Chung Rd! Raw 5m DTM cannot drive road elevation directly — our M1 pipeline MUST use bare-earth 0.5m LiDAR + road-spline fitting.
+      </div>
+      <div class="callout callout-amber">
+        <strong>🛠️ Raw Photogrammetry vs. Authored 60 FPS Driving World</strong>
+        Rendering actual HK Gov PLAND 6cm meshes at driver eye-level proves they provide an <strong>accurate metric skeleton &amp; skyline</strong> (building silhouettes, exact 13–15% slopes, street widths), but have melted parked-car blobs &amp; wavy painted lines up close. The winning M1 architecture pairs <strong>HK Gov metric terrain + skyline</strong> with an <strong>authored crisp procedural road ribbon, HK markings, signs, signals &amp; stylized podiums</strong>.
+      </div>
+    </div>
+
+    <div class="hero-stats">
+      <div class="stat-card"><div class="stat-val" style="color:var(--amber);">1.86 km</div><div class="stat-label">Exact HK TD Loop (1,859 m)</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--blue);">4L · 2R</div><div class="stat-label">6 Continuous Legs · 5 Streets</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--red);">41.4 m</div><div class="stat-label">Relief (8.7 → 50.9 mPD)</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:#fda4af;">-15.3% / +13.4%</div><div class="stat-label">25m Sustained Peak Grades</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--green);">17 / 17</div><div class="stat-label">Verified Dashcam ↔ Gov 3D Pairs</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--purple);">9 Tiles</div><div class="stat-label">Official HK Gov PLAND 3D Meshes</div></div>
+    </div>
+  </section>
+
+  <!-- SECTION 1: INTERACTIVE ROUTE MAP & 3D AERIAL OVERVIEW -->
+  <section id="route-map-sec">
+    <div class="section-head">
+      <div>
+        <div class="section-num">Section 01 · Geospatial Route Verification</div>
+        <h2>Verified Route Map (HK Lands Dept Basemap) &amp; 9-Tile HK Gov 3D Aerial Overview</h2>
+        <p class="section-desc">Left: Official HK Transport Department <code>RdNet_IRNP</code> v2 centerline overlaid on official HK Lands Department GeoInfo Map tiles with all 17 clickable Key Spot pins. Right: Local Three.js render of all 9 downloaded HK Planning Department 6cm 3D Photo-realistic tiles (<code>tile_30_21</code>..<code>tile_33_20</code>) with the 3D route ribbon &amp; beacons.</p>
+      </div>
+    </div>
+
+    <div class="map-split">
+      <div class="panel">
+        <div id="route-map"></div>
+        <div class="legend-row">
+          <span><span class="dot" style="background:#10b981;"></span>Spot 01 Start (15 Hawthorn Rd)</span>
+          <span><span class="dot" style="background:#f5b800;"></span>Key Spots 02–16 (Click pin to jump)</span>
+          <span><span class="dot" style="background:#f43f5e;"></span>Spot 17 Return Finish</span>
+          <span style="margin-left:auto;font-size:11.5px;">Basemap: © Map from Lands Department (HK)</span>
+        </div>
+      </div>
+
+      <div class="panel overview-img-wrap">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <strong style="font-size:14.5px;">🏛️ Local Three.js Render · All 9 Official HK Gov 3D Tiles</strong>
+          <span class="pill pill-p2">837k watertight tris · 55.5 MB GLB</span>
+        </div>
+        <img src="assets/gov3d/overview_3d.jpg" alt="Panoramic 3D aerial view of Happy Valley Blue Pool Road route rendered from 9 official HK Gov PLAND 3D tiles" class="zoomable" />
+        <div class="legend-row">
+          <span>NW → SE oblique aerial view looking from Happy Valley Racecourse up Blue Pool Rd &amp; Sing Woo Rd toward 15 Hawthorn Rd (50 mPD). Click to zoom.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: ELEVATION & SLOPE GRADIENT PROFILE -->
+  <section id="elevation-sec">
+    <div class="section-head">
+      <div>
+        <div class="section-num">Section 02 · Elevation &amp; Slope Gradient Audit</div>
+        <h2>Bare-Earth Road Elevation Profile vs. Raw LandsD 5m DTM Artifacts</h2>
+        <p class="section-desc">Sampled every 5 m (372 points) along the verified 1,859 m loop. Solid cyan = bare-asphalt elevation extracted from 6cm PLAND 3D meshes &amp; cross-validated against CEDD 2020 0.5m LiDAR (<code>11SE16A</code>). Dashed crimson = raw LandsD 5m DTM (<code>Whole_HK_DTM_5m.asc</code>), proving why raw 5m DTM causes catastrophic false roller-coaster spikes under overhanging banyan canopies &amp; footbridges.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <svg viewBox="0 0 1160 340" width="100%" style="display:block;max-height:360px;">
+      <defs>
+        <linearGradient id="elevGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.02"/>
+        </linearGradient>
+      </defs>
+      <rect x="58.0" y="30" width="89.5" height="178" fill="rgba(244,63,94,0.08)"/><text x="102.8" y="44" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="700">Hawthorn N</text><rect x="150.4" y="30" width="66.4" height="178" fill="rgba(245,184,0,0.08)"/><text x="183.6" y="44" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="700">Sing Woo</text><rect x="219.7" y="30" width="392.8" height="178" fill="rgba(56,189,248,0.08)"/><text x="416.2" y="44" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="700">Blue Pool Rd Descent</text><rect x="615.4" y="30" width="398.6" height="178" fill="rgba(16,185,129,0.08)"/><text x="814.7" y="44" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="700">Sing Woo Rd Full Climb</text><rect x="1016.9" y="30" width="66.4" height="178" fill="rgba(167,139,250,0.10)"/><text x="1050.1" y="44" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="700">Holly</text><rect x="1086.2" y="30" width="43.3" height="178" fill="rgba(244,63,94,0.10)"/><text x="1107.9" y="44" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="700">Hawthorn S</text>
+      <line x1="58" y1="208.0" x2="1132" y2="208.0" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3,4"/><text x="50" y="212.0" text-anchor="end" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">0m</text><line x1="58" y1="181.0" x2="1132" y2="181.0" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3,4"/><text x="50" y="185.0" text-anchor="end" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">10m</text><line x1="58" y1="154.1" x2="1132" y2="154.1" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3,4"/><text x="50" y="158.1" text-anchor="end" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">20m</text><line x1="58" y1="127.1" x2="1132" y2="127.1" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3,4"/><text x="50" y="131.1" text-anchor="end" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">30m</text><line x1="58" y1="100.1" x2="1132" y2="100.1" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3,4"/><text x="50" y="104.1" text-anchor="end" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">40m</text><line x1="58" y1="73.2" x2="1132" y2="73.2" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3,4"/><text x="50" y="77.2" text-anchor="end" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">50m</text><line x1="58" y1="46.2" x2="1132" y2="46.2" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3,4"/><text x="50" y="50.2" text-anchor="end" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">60m</text><line x1="58.0" y1="30" x2="58.0" y2="208" stroke="rgba(148,163,184,0.10)"/><text x="58.0" y="290" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">0m</text><line x1="173.5" y1="30" x2="173.5" y2="208" stroke="rgba(148,163,184,0.10)"/><text x="173.5" y="290" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">200m</text><line x1="289.1" y1="30" x2="289.1" y2="208" stroke="rgba(148,163,184,0.10)"/><text x="289.1" y="290" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">400m</text><line x1="404.6" y1="30" x2="404.6" y2="208" stroke="rgba(148,163,184,0.10)"/><text x="404.6" y="290" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">600m</text><line x1="520.1" y1="30" x2="520.1" y2="208" stroke="rgba(148,163,184,0.10)"/><text x="520.1" y="290" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">800m</text><line x1="635.7" y1="30" x2="635.7" y2="208" stroke="rgba(148,163,184,0.10)"/><text x="635.7" y="290" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">1000m</text><line x1="751.2" y1="30" x2="751.2" y2="208" stroke="rgba(148,163,184,0.10)"/><text x="751.2" y="290" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">1200m</text><line x1="866.7" y1="30" x2="866.7" y2="208" stroke="rgba(148,163,184,0.10)"/><text x="866.7" y="290" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">1400m</text><line x1="982.3" y1="30" x2="982.3" y2="208" stroke="rgba(148,163,184,0.10)"/><text x="982.3" y="290" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">1600m</text><line x1="1097.8" y1="30" x2="1097.8" y2="208" stroke="rgba(148,163,184,0.10)"/><text x="1097.8" y="290" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">1800m</text>
+      <polygon points="58.0,208.0 58.0,73.8 60.9,74.3 63.8,75.3 66.7,76.6 69.6,78.0 72.4,79.5 75.3,80.9 78.2,82.2 81.1,83.5 84.0,84.4 86.9,85.1 89.8,85.7 92.7,86.2 95.5,86.7 98.4,87.1 101.3,87.4 104.2,87.9 107.1,88.6 110.0,89.8 112.9,91.3 115.8,93.1 118.7,94.8 121.5,96.6 124.4,98.2 127.3,99.9 130.2,101.9 133.1,104.2 136.0,106.4 138.9,108.5 141.8,110.2 144.7,111.6 147.5,112.2 150.4,112.1 153.3,111.2 156.2,109.8 159.1,108.2 162.0,106.6 164.9,105.0 167.8,103.4 170.6,101.7 173.5,99.9 176.4,98.1 179.3,96.5 182.2,95.0 185.1,93.5 188.0,91.9 190.9,90.3 193.8,88.7 196.6,87.0 199.5,85.3 202.4,83.4 205.3,81.5 208.2,79.7 211.1,78.2 214.0,77.1 216.9,76.2 219.7,75.7 222.6,75.4 225.5,75.2 228.4,74.9 231.3,74.9 234.2,74.5 237.1,74.1 240.0,73.7 242.9,73.3 245.7,72.9 248.6,72.5 251.5,72.1 254.4,71.7 257.3,71.3 260.2,70.9 263.1,71.2 266.0,71.6 268.8,72.1 271.7,72.5 274.6,73.0 277.5,73.5 280.4,74.1 283.3,74.6 286.2,75.1 289.1,75.7 292.0,76.3 294.8,76.8 297.7,77.4 300.6,78.0 303.5,78.5 306.4,79.1 309.3,79.7 312.2,80.4 315.1,80.9 318.0,81.6 320.8,82.2 323.7,82.8 326.6,83.4 329.5,84.1 332.4,84.7 335.3,85.3 338.2,86.0 341.1,86.6 343.9,87.3 346.8,87.9 349.7,88.6 352.6,89.3 355.5,89.9 358.4,90.6 361.3,91.2 364.2,91.9 367.1,92.6 369.9,93.3 372.8,93.9 375.7,94.6 378.6,95.3 381.5,96.0 384.4,96.7 387.3,97.4 390.2,98.1 393.0,98.8 395.9,98.6 398.8,99.8 401.7,101.2 404.6,102.5 407.5,103.9 410.4,105.3 413.3,106.7 416.2,108.2 419.0,109.6 421.9,111.1 424.8,112.5 427.7,113.8 430.6,115.1 433.5,116.4 436.4,117.7 439.3,119.1 442.1,120.4 445.0,121.6 447.9,122.7 450.8,123.9 453.7,125.2 456.6,126.6 459.5,128.0 462.4,129.3 465.3,130.7 468.1,132.0 471.0,133.3 473.9,134.7 476.8,136.1 479.7,137.4 482.6,138.7 485.5,139.8 488.4,141.1 491.3,142.4 494.1,143.9 497.0,145.4 499.9,147.1 502.8,148.7 505.7,150.1 508.6,151.3 511.5,152.5 514.4,153.7 517.2,155.0 520.1,156.4 523.0,157.9 525.9,159.5 528.8,160.7 531.7,161.9 534.6,163.1 537.5,164.3 540.4,165.7 543.2,167.1 546.1,168.5 549.0,169.8 551.9,170.9 554.8,171.9 557.7,172.8 560.6,173.7 563.5,174.7 566.3,175.6 569.2,176.5 572.1,177.3 575.0,178.1 577.9,178.9 580.8,179.8 583.7,180.7 586.6,181.5 589.5,182.2 592.3,182.6 595.2,182.9 598.1,183.1 601.0,183.2 603.9,183.3 606.8,183.4 609.7,183.6 612.6,184.0 615.4,184.5 618.3,184.9 621.2,185.1 624.1,185.2 627.0,185.2 629.9,185.2 632.8,185.2 635.7,185.2 638.6,185.2 641.4,185.2 644.3,185.2 647.2,185.0 650.1,184.7 653.0,184.3 655.9,183.9 658.8,183.7 661.7,183.5 664.6,183.4 667.4,183.3 670.3,183.3 673.2,183.2 676.1,183.1 679.0,183.0 681.9,182.8 684.8,182.6 687.7,182.3 690.5,182.0 693.4,181.8 696.3,181.5 699.2,181.3 702.1,181.1 705.0,180.9 707.9,180.6 710.8,180.3 713.7,180.1 716.5,179.7 719.4,179.3 722.3,178.7 725.2,178.3 728.1,177.9 731.0,177.6 733.9,177.1 736.8,176.8 739.6,176.5 742.5,176.2 745.4,175.8 748.3,175.2 751.2,174.6 754.1,174.1 757.0,173.5 759.9,172.9 762.8,172.5 765.6,172.2 768.5,171.9 771.4,171.6 774.3,171.3 777.2,170.8 780.1,170.2 783.0,169.5 785.9,168.9 788.7,168.3 791.6,168.0 794.5,167.8 797.4,167.5 800.3,167.0 803.2,166.3 806.1,165.6 809.0,164.7 811.9,163.7 814.7,162.8 817.6,161.9 820.5,161.2 823.4,160.4 826.3,159.5 829.2,158.6 832.1,157.7 835.0,156.9 837.9,156.1 840.7,155.2 843.6,154.4 846.5,153.5 849.4,152.7 852.3,151.9 855.2,151.1 858.1,150.3 861.0,149.5 863.8,148.8 866.7,147.9 869.6,147.0 872.5,146.1 875.4,145.2 878.3,144.3 881.2,143.4 884.1,142.4 887.0,141.5 889.8,140.7 892.7,139.9 895.6,138.9 898.5,137.7 901.4,136.4 904.3,135.0 907.2,133.6 910.1,132.2 912.9,130.8 915.8,129.5 918.7,128.0 921.6,126.5 924.5,124.9 927.4,123.4 930.3,122.0 933.2,120.4 936.1,118.8 938.9,117.0 941.8,115.3 944.7,113.7 947.6,112.3 950.5,110.8 953.4,109.1 956.3,107.4 959.2,105.6 962.1,103.9 964.9,102.3 967.8,100.8 970.7,99.2 973.6,97.5 976.5,95.7 979.4,93.9 982.3,92.3 985.2,90.8 988.0,89.4 990.9,87.7 993.8,85.9 996.7,84.0 999.6,82.1 1002.5,80.3 1005.4,78.7 1008.3,77.3 1011.2,76.4 1014.0,75.8 1016.9,75.4 1019.8,75.0 1022.7,74.5 1025.6,73.8 1028.5,73.2 1031.4,72.5 1034.3,71.9 1037.1,71.2 1040.0,70.7 1042.9,70.5 1045.8,70.5 1048.7,70.8 1051.6,71.5 1054.5,72.7 1057.4,74.1 1060.3,75.7 1063.1,77.3 1066.0,79.0 1068.9,80.7 1071.8,82.6 1074.7,84.3 1077.6,85.9 1080.5,86.9 1083.4,87.4 1086.2,87.6 1089.1,87.4 1092.0,87.1 1094.9,86.7 1097.8,86.2 1100.7,85.6 1103.6,85.0 1106.5,84.3 1109.4,83.4 1112.2,82.2 1115.1,80.8 1118.0,79.4 1120.9,77.9 1123.8,76.6 1126.7,75.6 1129.6,75.0 1129.6,208.0" fill="url(#elevGrad)"/>
+      <polyline points="58.0,70.5 60.9,71.6 63.8,72.3 66.7,73.2 69.6,73.2 72.4,74.1 75.3,73.9 78.2,74.6 81.1,77.3 84.0,78.7 86.9,80.5 89.8,77.2 92.7,79.8 95.5,79.9 98.4,80.1 101.3,81.3 104.2,82.2 107.1,83.7 110.0,85.7 112.9,89.3 115.8,91.0 118.7,90.4 121.5,91.7 124.4,94.1 127.3,96.2 130.2,96.6 133.1,100.0 136.0,103.0 138.9,104.2 141.8,106.2 144.7,109.8 147.5,112.8 150.4,111.6 153.3,109.8 156.2,107.8 159.1,107.3 162.0,105.1 164.9,102.6 167.8,100.1 170.6,100.1 173.5,97.9 176.4,96.0 179.3,95.3 182.2,93.1 185.1,92.0 188.0,90.9 190.9,88.5 193.8,86.6 196.6,86.4 199.5,84.0 202.4,81.7 205.3,80.0 208.2,78.4 211.1,75.8 214.0,75.8 216.9,75.7 219.7,75.0 222.6,74.3 225.5,72.9 228.4,73.2 231.3,70.8 234.2,71.2 237.1,70.6 240.0,68.5 242.9,67.8 245.7,66.1 248.6,68.2 251.5,68.5 254.4,69.3 257.3,65.2 260.2,53.0 263.1,48.4 266.0,45.5 268.8,35.2 271.7,36.6 274.6,49.9 277.5,62.4 280.4,66.4 283.3,66.2 286.2,65.1 289.1,64.8 292.0,56.9 294.8,46.9 297.7,43.3 300.6,42.8 303.5,52.7 306.4,60.2 309.3,64.5 312.2,66.0 315.1,65.6 318.0,67.1 320.8,65.8 323.7,65.2 326.6,67.0 329.5,66.6 332.4,67.8 335.3,66.7 338.2,62.2 341.1,53.9 343.9,52.3 346.8,53.2 349.7,62.7 352.6,70.0 355.5,74.4 358.4,67.9 361.3,60.8 364.2,67.8 367.1,76.2 369.9,71.8 372.8,59.3 375.7,61.0 378.6,79.9 381.5,90.2 384.4,93.0 387.3,94.7 390.2,95.2 393.0,97.4 395.9,97.5 398.8,99.8 401.7,100.1 404.6,100.5 407.5,102.4 410.4,104.2 413.3,105.5 416.2,106.9 419.0,108.2 421.9,108.9 424.8,110.8 427.7,112.2 430.6,113.6 433.5,113.8 436.4,116.1 439.3,118.1 442.1,119.0 445.0,120.3 447.9,122.0 450.8,122.6 453.7,121.2 456.6,122.0 459.5,125.6 462.4,128.3 465.3,129.8 468.1,130.0 471.0,132.3 473.9,134.2 476.8,135.2 479.7,136.3 482.6,137.9 485.5,139.1 488.4,140.0 491.3,139.9 494.1,135.2 497.0,129.8 499.9,135.9 502.8,143.8 505.7,148.2 508.6,147.6 511.5,150.3 514.4,147.4 517.2,147.2 520.1,142.0 523.0,148.8 525.9,154.4 528.8,158.5 531.7,156.4 534.6,158.6 537.5,155.7 540.4,151.6 543.2,152.3 546.1,152.2 549.0,159.1 551.9,168.3 554.8,170.2 557.7,171.0 560.6,172.8 563.5,172.9 566.3,173.6 569.2,175.6 572.1,175.6 575.0,177.6 577.9,178.3 580.8,178.3 583.7,178.3 586.6,178.3 589.5,178.7 592.3,181.0 595.2,181.0 598.1,181.0 601.0,182.5 603.9,183.7 606.8,183.7 609.7,183.7 612.6,183.7 615.4,172.2 618.3,171.7 621.2,177.4 624.1,183.7 627.0,183.7 629.9,183.7 632.8,183.7 635.7,183.7 638.6,183.7 641.4,183.7 644.3,183.7 647.2,183.7 650.1,182.8 653.0,181.2 655.9,181.0 658.8,181.0 661.7,181.0 664.6,181.0 667.4,181.0 670.3,180.6 673.2,181.0 676.1,181.0 679.0,181.0 681.9,181.0 684.8,181.0 687.7,181.0 690.5,181.0 693.4,179.3 696.3,178.3 699.2,178.3 702.1,178.3 705.0,178.3 707.9,178.3 710.8,178.3 713.7,178.3 716.5,178.3 719.4,178.3 722.3,178.3 725.2,178.0 728.1,176.5 731.0,175.6 733.9,175.6 736.8,175.6 739.6,175.6 742.5,175.6 745.4,175.3 748.3,173.1 751.2,172.9 754.1,172.9 757.0,172.9 759.9,171.9 762.8,170.2 765.6,170.2 768.5,170.2 771.4,169.8 774.3,168.9 777.2,169.8 780.1,168.2 783.0,167.2 785.9,167.5 788.7,167.1 791.6,167.1 794.5,167.4 797.4,166.6 800.3,164.8 803.2,164.8 806.1,164.0 809.0,162.2 811.9,162.2 814.7,160.5 817.6,159.5 820.5,158.3 823.4,157.1 826.3,155.7 829.2,155.1 832.1,153.4 835.0,151.9 837.9,150.7 840.7,149.3 843.6,151.8 846.5,152.7 849.4,151.4 852.3,151.4 855.2,149.6 858.1,148.7 861.0,147.6 863.8,146.0 866.7,146.0 869.6,146.0 872.5,145.8 875.4,143.6 878.3,143.1 881.2,141.2 884.1,140.6 887.0,140.6 889.8,140.4 892.7,138.0 895.6,137.9 898.5,136.2 901.4,134.0 904.3,131.3 907.2,128.3 910.1,127.9 912.9,127.1 915.8,127.1 918.7,127.1 921.6,125.6 924.5,123.3 927.4,121.6 930.3,119.7 933.2,117.6 936.1,116.4 938.9,114.4 941.8,112.8 944.7,112.1 947.6,110.7 950.5,108.3 953.4,107.6 956.3,106.1 959.2,103.6 962.1,101.1 964.9,100.1 967.8,98.9 970.7,96.5 973.6,95.8 976.5,94.1 979.4,92.0 982.3,91.9 985.2,89.4 988.0,87.1 990.9,86.6 993.8,85.0 996.7,82.6 999.6,80.9 1002.5,78.9 1005.4,76.8 1008.3,75.8 1011.2,75.8 1014.0,75.7 1016.9,73.6 1019.8,73.2 1022.7,73.2 1025.6,71.3 1028.5,71.0 1031.4,70.9 1034.3,68.6 1037.1,68.1 1040.0,68.1 1042.9,68.1 1045.8,68.0 1048.7,68.0 1051.6,67.9 1054.5,70.2 1057.4,70.6 1060.3,72.8 1063.1,73.2 1066.0,75.4 1068.9,78.0 1071.8,78.3 1074.7,80.6 1077.6,83.3 1080.5,85.8 1083.4,84.2 1086.2,82.1 1089.1,81.2 1092.0,79.9 1094.9,80.0 1097.8,79.2 1100.7,77.2 1103.6,80.6 1106.5,78.4 1109.4,77.4 1112.2,74.1 1115.1,74.0 1118.0,73.9 1120.9,73.2 1123.8,73.2 1126.7,72.2 1129.6,71.3" fill="none" stroke="#f43f5e" stroke-width="1.6" stroke-dasharray="5,4" opacity="0.82"/>
+      <polyline points="58.0,73.8 60.9,74.3 63.8,75.3 66.7,76.6 69.6,78.0 72.4,79.5 75.3,80.9 78.2,82.2 81.1,83.5 84.0,84.4 86.9,85.1 89.8,85.7 92.7,86.2 95.5,86.7 98.4,87.1 101.3,87.4 104.2,87.9 107.1,88.6 110.0,89.8 112.9,91.3 115.8,93.1 118.7,94.8 121.5,96.6 124.4,98.2 127.3,99.9 130.2,101.9 133.1,104.2 136.0,106.4 138.9,108.5 141.8,110.2 144.7,111.6 147.5,112.2 150.4,112.1 153.3,111.2 156.2,109.8 159.1,108.2 162.0,106.6 164.9,105.0 167.8,103.4 170.6,101.7 173.5,99.9 176.4,98.1 179.3,96.5 182.2,95.0 185.1,93.5 188.0,91.9 190.9,90.3 193.8,88.7 196.6,87.0 199.5,85.3 202.4,83.4 205.3,81.5 208.2,79.7 211.1,78.2 214.0,77.1 216.9,76.2 219.7,75.7 222.6,75.4 225.5,75.2 228.4,74.9 231.3,74.9 234.2,74.5 237.1,74.1 240.0,73.7 242.9,73.3 245.7,72.9 248.6,72.5 251.5,72.1 254.4,71.7 257.3,71.3 260.2,70.9 263.1,71.2 266.0,71.6 268.8,72.1 271.7,72.5 274.6,73.0 277.5,73.5 280.4,74.1 283.3,74.6 286.2,75.1 289.1,75.7 292.0,76.3 294.8,76.8 297.7,77.4 300.6,78.0 303.5,78.5 306.4,79.1 309.3,79.7 312.2,80.4 315.1,80.9 318.0,81.6 320.8,82.2 323.7,82.8 326.6,83.4 329.5,84.1 332.4,84.7 335.3,85.3 338.2,86.0 341.1,86.6 343.9,87.3 346.8,87.9 349.7,88.6 352.6,89.3 355.5,89.9 358.4,90.6 361.3,91.2 364.2,91.9 367.1,92.6 369.9,93.3 372.8,93.9 375.7,94.6 378.6,95.3 381.5,96.0 384.4,96.7 387.3,97.4 390.2,98.1 393.0,98.8 395.9,98.6 398.8,99.8 401.7,101.2 404.6,102.5 407.5,103.9 410.4,105.3 413.3,106.7 416.2,108.2 419.0,109.6 421.9,111.1 424.8,112.5 427.7,113.8 430.6,115.1 433.5,116.4 436.4,117.7 439.3,119.1 442.1,120.4 445.0,121.6 447.9,122.7 450.8,123.9 453.7,125.2 456.6,126.6 459.5,128.0 462.4,129.3 465.3,130.7 468.1,132.0 471.0,133.3 473.9,134.7 476.8,136.1 479.7,137.4 482.6,138.7 485.5,139.8 488.4,141.1 491.3,142.4 494.1,143.9 497.0,145.4 499.9,147.1 502.8,148.7 505.7,150.1 508.6,151.3 511.5,152.5 514.4,153.7 517.2,155.0 520.1,156.4 523.0,157.9 525.9,159.5 528.8,160.7 531.7,161.9 534.6,163.1 537.5,164.3 540.4,165.7 543.2,167.1 546.1,168.5 549.0,169.8 551.9,170.9 554.8,171.9 557.7,172.8 560.6,173.7 563.5,174.7 566.3,175.6 569.2,176.5 572.1,177.3 575.0,178.1 577.9,178.9 580.8,179.8 583.7,180.7 586.6,181.5 589.5,182.2 592.3,182.6 595.2,182.9 598.1,183.1 601.0,183.2 603.9,183.3 606.8,183.4 609.7,183.6 612.6,184.0 615.4,184.5 618.3,184.9 621.2,185.1 624.1,185.2 627.0,185.2 629.9,185.2 632.8,185.2 635.7,185.2 638.6,185.2 641.4,185.2 644.3,185.2 647.2,185.0 650.1,184.7 653.0,184.3 655.9,183.9 658.8,183.7 661.7,183.5 664.6,183.4 667.4,183.3 670.3,183.3 673.2,183.2 676.1,183.1 679.0,183.0 681.9,182.8 684.8,182.6 687.7,182.3 690.5,182.0 693.4,181.8 696.3,181.5 699.2,181.3 702.1,181.1 705.0,180.9 707.9,180.6 710.8,180.3 713.7,180.1 716.5,179.7 719.4,179.3 722.3,178.7 725.2,178.3 728.1,177.9 731.0,177.6 733.9,177.1 736.8,176.8 739.6,176.5 742.5,176.2 745.4,175.8 748.3,175.2 751.2,174.6 754.1,174.1 757.0,173.5 759.9,172.9 762.8,172.5 765.6,172.2 768.5,171.9 771.4,171.6 774.3,171.3 777.2,170.8 780.1,170.2 783.0,169.5 785.9,168.9 788.7,168.3 791.6,168.0 794.5,167.8 797.4,167.5 800.3,167.0 803.2,166.3 806.1,165.6 809.0,164.7 811.9,163.7 814.7,162.8 817.6,161.9 820.5,161.2 823.4,160.4 826.3,159.5 829.2,158.6 832.1,157.7 835.0,156.9 837.9,156.1 840.7,155.2 843.6,154.4 846.5,153.5 849.4,152.7 852.3,151.9 855.2,151.1 858.1,150.3 861.0,149.5 863.8,148.8 866.7,147.9 869.6,147.0 872.5,146.1 875.4,145.2 878.3,144.3 881.2,143.4 884.1,142.4 887.0,141.5 889.8,140.7 892.7,139.9 895.6,138.9 898.5,137.7 901.4,136.4 904.3,135.0 907.2,133.6 910.1,132.2 912.9,130.8 915.8,129.5 918.7,128.0 921.6,126.5 924.5,124.9 927.4,123.4 930.3,122.0 933.2,120.4 936.1,118.8 938.9,117.0 941.8,115.3 944.7,113.7 947.6,112.3 950.5,110.8 953.4,109.1 956.3,107.4 959.2,105.6 962.1,103.9 964.9,102.3 967.8,100.8 970.7,99.2 973.6,97.5 976.5,95.7 979.4,93.9 982.3,92.3 985.2,90.8 988.0,89.4 990.9,87.7 993.8,85.9 996.7,84.0 999.6,82.1 1002.5,80.3 1005.4,78.7 1008.3,77.3 1011.2,76.4 1014.0,75.8 1016.9,75.4 1019.8,75.0 1022.7,74.5 1025.6,73.8 1028.5,73.2 1031.4,72.5 1034.3,71.9 1037.1,71.2 1040.0,70.7 1042.9,70.5 1045.8,70.5 1048.7,70.8 1051.6,71.5 1054.5,72.7 1057.4,74.1 1060.3,75.7 1063.1,77.3 1066.0,79.0 1068.9,80.7 1071.8,82.6 1074.7,84.3 1077.6,85.9 1080.5,86.9 1083.4,87.4 1086.2,87.6 1089.1,87.4 1092.0,87.1 1094.9,86.7 1097.8,86.2 1100.7,85.6 1103.6,85.0 1106.5,84.3 1109.4,83.4 1112.2,82.2 1115.1,80.8 1118.0,79.4 1120.9,77.9 1123.8,76.6 1126.7,75.6 1129.6,75.0" fill="none" stroke="#38bdf8" stroke-width="2.8" stroke-linejoin="round"/>
+      <circle cx="268.8" cy="35.1" r="4.5" fill="#f43f5e" stroke="#fff" stroke-width="1.5"/><line x1="268.8" y1="35.1" x2="300.8" y2="47.1" stroke="#fb7185" stroke-width="1.2"/><rect x="302.8" y="33.1" width="218" height="24" rx="5" fill="rgba(15,23,42,0.92)" stroke="#f43f5e"/><text x="310.8" y="49.1" fill="#fda4af" font-size="11" font-weight="700">Raw 5m DTM Canopy Spike (+13.5m!)</text><circle cx="612.6" cy="158.1" r="4.5" fill="#f43f5e" stroke="#fff" stroke-width="1.5"/><line x1="612.6" y1="158.1" x2="594.6" y2="132.1" stroke="#fb7185" stroke-width="1.2"/><rect x="427.6" y="110.1" width="205" height="24" rx="5" fill="rgba(15,23,42,0.92)" stroke="#f43f5e"/><text x="435.6" y="126.1" fill="#fda4af" font-size="11" font-weight="700">Raw 5m DTM Bridge Spike (+9.5m)</text>
+      <a href="#spot-01" style="cursor:pointer"><circle cx="63.8" cy="75.6" r="7.5" fill="#10b981" stroke="#090d16" stroke-width="1.8"/><text x="63.8" y="78.8" text-anchor="middle" fill="#090d16" font-size="8.5" font-weight="900">1</text></a><a href="#spot-02" style="cursor:pointer"><circle cx="89.8" cy="86.4" r="7.5" fill="#f5b800" stroke="#090d16" stroke-width="1.8"/><text x="89.8" y="89.6" text-anchor="middle" fill="#090d16" font-size="8.5" font-weight="900">2</text></a><a href="#spot-03" style="cursor:pointer"><circle cx="115.8" cy="94.2" r="7.5" fill="#f5b800" stroke="#090d16" stroke-width="1.8"/><text x="115.8" y="97.4" text-anchor="middle" fill="#090d16" font-size="8.5" font-weight="900">3</text></a><a href="#spot-04" style="cursor:pointer"><circle cx="141.8" cy="111.8" r="7.5" fill="#f5b800" stroke="#090d16" stroke-width="1.8"/><text x="141.8" y="115.0" text-anchor="middle" fill="#090d16" font-size="8.5" font-weight="900">4</text></a><a href="#spot-05" style="cursor:pointer"><circle cx="199.5" cy="85.3" r="7.5" fill="#f5b800" stroke="#090d16" stroke-width="1.8"/><text x="199.5" y="88.5" text-anchor="middle" fill="#090d16" font-size="8.5" font-weight="900">5</text></a><a href="#spot-06" style="cursor:pointer"><circle cx="222.6" cy="76.0" r="7.5" fill="#f5b800" stroke="#090d16" stroke-width="1.8"/><text x="222.6" y="79.2" text-anchor="middle" fill="#090d16" font-size="8.5" font-weight="900">6</text></a><a href="#spot-07" style="cursor:pointer"><circle cx="384.4" cy="95.7" r="7.5" fill="#f5b800" stroke="#090d16" stroke-width="1.8"/><text x="384.4" y="98.9" text-anchor="middle" fill="#090d16" font-size="8.5" font-weight="900">7</text></a><a href="#spot-08" style="cursor:pointer"><circle cx="476.8" cy="138.3" r="7.5" fill="#f5b800" stroke="#090d16" stroke-width="1.8"/><text x="476.8" y="141.5" text-anchor="middle" fill="#090d16" font-size="8.5" font-weight="900">8</text></a><a href="#spot-09" style="cursor:pointer"><circle cx="557.7" cy="174.6" r="7.5" fill="#f5b800" stroke="#090d16" stroke-width="1.8"/><text x="557.7" y="177.8" text-anchor="middle" fill="#090d16" font-size="8.5" font-weight="900">9</text></a><a href="#spot-10" style="cursor:pointer"><circle cx="586.6" cy="183.1" r="7.5" fill="#f5b800" stroke="#090d16" stroke-width="1.8"/><text x="586.6" y="186.3" text-anchor="middle" fill="#090d16" font-size="8.5" font-weight="900">10</text></a><a href="#spot-11" style="cursor:pointer"><circle cx="603.9" cy="184.5" r="7.5" fill="#f5b800" stroke="#090d16" stroke-width="1.8"/><text x="603.9" y="187.7" text-anchor="middle" fill="#090d16" font-size="8.5" font-weight="900">11</text></a><a href="#spot-12" style="cursor:pointer"><circle cx="713.7" cy="181.3" r="7.5" fill="#f5b800" stroke="#090d16" stroke-width="1.8"/><text x="713.7" y="184.5" text-anchor="middle" fill="#090d16" font-size="8.5" font-weight="900">12</text></a><a href="#spot-13" style="cursor:pointer"><circle cx="820.5" cy="162.2" r="7.5" fill="#f5b800" stroke="#090d16" stroke-width="1.8"/><text x="820.5" y="165.4" text-anchor="middle" fill="#090d16" font-size="8.5" font-weight="900">13</text></a><a href="#spot-14" style="cursor:pointer"><circle cx="898.5" cy="139.4" r="7.5" fill="#f5b800" stroke="#090d16" stroke-width="1.8"/><text x="898.5" y="142.6" text-anchor="middle" fill="#090d16" font-size="8.5" font-weight="900">14</text></a><a href="#spot-15" style="cursor:pointer"><circle cx="1048.7" cy="70.6" r="7.5" fill="#f5b800" stroke="#090d16" stroke-width="1.8"/><text x="1048.7" y="73.8" text-anchor="middle" fill="#090d16" font-size="8.5" font-weight="900">15</text></a><a href="#spot-16" style="cursor:pointer"><circle cx="1077.6" cy="85.6" r="7.5" fill="#f5b800" stroke="#090d16" stroke-width="1.8"/><text x="1077.6" y="88.8" text-anchor="middle" fill="#090d16" font-size="8.5" font-weight="900">16</text></a><a href="#spot-17" style="cursor:pointer"><circle cx="1123.8" cy="77.8" r="7.5" fill="#f43f5e" stroke="#090d16" stroke-width="1.8"/><text x="1123.8" y="81.0" text-anchor="middle" fill="#090d16" font-size="8.5" font-weight="900">17</text></a>
+      <rect x="58" y="230" width="1074" height="44" rx="4" fill="rgba(15,23,42,0.7)" stroke="rgba(148,163,184,0.16)"/><line x1="58" y1="252.0" x2="1132" y2="252.0" stroke="rgba(148,163,184,0.35)" stroke-dasharray="2,3"/><text x="50" y="240" text-anchor="end" fill="#fbbf24" font-size="10" font-family="ui-monospace,monospace">+15%</text><text x="50" y="255.0" text-anchor="end" fill="#64748b" font-size="10" font-family="ui-monospace,monospace">0%</text><text x="50" y="272" text-anchor="end" fill="#38bdf8" font-size="10" font-family="ui-monospace,monospace">-15%</text><rect x="58.0" y="252.0" width="2.9" height="7.7" fill="#38bdf8" opacity="0.88"/><rect x="60.9" y="252.0" width="2.9" height="8.7" fill="#38bdf8" opacity="0.88"/><rect x="63.8" y="252.0" width="2.9" height="9.3" fill="#f5b800" opacity="0.88"/><rect x="66.7" y="252.0" width="2.9" height="10.9" fill="#f5b800" opacity="0.88"/><rect x="69.6" y="252.0" width="2.9" height="11.6" fill="#f5b800" opacity="0.88"/><rect x="72.4" y="252.0" width="2.9" height="11.3" fill="#f5b800" opacity="0.88"/><rect x="75.3" y="252.0" width="2.9" height="10.6" fill="#f5b800" opacity="0.88"/><rect x="78.2" y="252.0" width="2.9" height="9.3" fill="#f5b800" opacity="0.88"/><rect x="81.1" y="252.0" width="2.9" height="8.0" fill="#38bdf8" opacity="0.88"/><rect x="84.0" y="252.0" width="2.9" height="6.6" fill="#38bdf8" opacity="0.88"/><rect x="86.9" y="252.0" width="2.9" height="5.3" fill="#38bdf8" opacity="0.88"/><rect x="89.8" y="252.0" width="2.9" height="4.4" fill="#38bdf8" opacity="0.88"/><rect x="92.7" y="252.0" width="2.9" height="3.8" fill="#38bdf8" opacity="0.88"/><rect x="95.5" y="252.0" width="2.9" height="3.6" fill="#38bdf8" opacity="0.88"/><rect x="98.4" y="252.0" width="2.9" height="4.0" fill="#38bdf8" opacity="0.88"/><rect x="101.3" y="252.0" width="2.9" height="5.1" fill="#38bdf8" opacity="0.88"/><rect x="104.2" y="252.0" width="2.9" height="6.9" fill="#38bdf8" opacity="0.88"/><rect x="107.1" y="252.0" width="2.9" height="9.3" fill="#f5b800" opacity="0.88"/><rect x="110.0" y="252.0" width="2.9" height="11.4" fill="#f5b800" opacity="0.88"/><rect x="112.9" y="252.0" width="2.9" height="13.1" fill="#f5b800" opacity="0.88"/><rect x="115.8" y="252.0" width="2.9" height="13.8" fill="#f43f5e" opacity="0.88"/><rect x="118.7" y="252.0" width="2.9" height="14.2" fill="#f43f5e" opacity="0.88"/><rect x="121.5" y="252.0" width="2.9" height="14.7" fill="#f43f5e" opacity="0.88"/><rect x="124.4" y="252.0" width="2.9" height="15.4" fill="#f43f5e" opacity="0.88"/><rect x="127.3" y="252.0" width="2.9" height="16.2" fill="#f43f5e" opacity="0.88"/><rect x="130.2" y="252.0" width="2.9" height="17.0" fill="#f43f5e" opacity="0.88"/><rect x="133.1" y="252.0" width="2.9" height="17.0" fill="#f43f5e" opacity="0.88"/><rect x="136.0" y="252.0" width="2.9" height="16.0" fill="#f43f5e" opacity="0.88"/><rect x="138.9" y="252.0" width="2.9" height="13.2" fill="#f5b800" opacity="0.88"/><rect x="141.8" y="252.0" width="2.9" height="9.3" fill="#f5b800" opacity="0.88"/><rect x="144.7" y="252.0" width="2.9" height="4.3" fill="#38bdf8" opacity="0.88"/><rect x="147.5" y="251.3" width="2.9" height="1.0" fill="#10b981" opacity="0.88"/><rect x="150.4" y="246.3" width="2.9" height="5.7" fill="#10b981" opacity="0.88"/><rect x="153.3" y="242.7" width="2.9" height="9.3" fill="#f5b800" opacity="0.88"/><rect x="156.2" y="240.2" width="2.9" height="11.8" fill="#f5b800" opacity="0.88"/><rect x="159.1" y="239.1" width="2.9" height="12.9" fill="#f5b800" opacity="0.88"/><rect x="162.0" y="238.7" width="2.9" height="13.3" fill="#f43f5e" opacity="0.88"/><rect x="164.9" y="238.3" width="2.9" height="13.7" fill="#f43f5e" opacity="0.88"/><rect x="167.8" y="238.1" width="2.9" height="13.9" fill="#f43f5e" opacity="0.88"/><rect x="170.6" y="238.0" width="2.9" height="14.0" fill="#f43f5e" opacity="0.88"/><rect x="173.5" y="238.2" width="2.9" height="13.8" fill="#f43f5e" opacity="0.88"/><rect x="176.4" y="238.4" width="2.9" height="13.6" fill="#f43f5e" opacity="0.88"/><rect x="179.3" y="238.9" width="2.9" height="13.1" fill="#f5b800" opacity="0.88"/><rect x="182.2" y="239.1" width="2.9" height="12.9" fill="#f5b800" opacity="0.88"/><rect x="185.1" y="239.1" width="2.9" height="12.9" fill="#f5b800" opacity="0.88"/><rect x="188.0" y="238.9" width="2.9" height="13.1" fill="#f5b800" opacity="0.88"/><rect x="190.9" y="238.4" width="2.9" height="13.6" fill="#f43f5e" opacity="0.88"/><rect x="193.8" y="238.0" width="2.9" height="14.0" fill="#f43f5e" opacity="0.88"/><rect x="196.6" y="237.4" width="2.9" height="14.6" fill="#f43f5e" opacity="0.88"/><rect x="199.5" y="237.2" width="2.9" height="14.8" fill="#f43f5e" opacity="0.88"/><rect x="202.4" y="237.6" width="2.9" height="14.4" fill="#f43f5e" opacity="0.88"/><rect x="205.3" y="238.4" width="2.9" height="13.6" fill="#f43f5e" opacity="0.88"/><rect x="208.2" y="240.2" width="2.9" height="11.8" fill="#f5b800" opacity="0.88"/><rect x="211.1" y="242.4" width="2.9" height="9.6" fill="#f5b800" opacity="0.88"/><rect x="214.0" y="244.9" width="2.9" height="7.1" fill="#10b981" opacity="0.88"/><rect x="216.9" y="247.0" width="2.9" height="5.0" fill="#10b981" opacity="0.88"/><rect x="219.7" y="248.4" width="2.9" height="3.6" fill="#10b981" opacity="0.88"/><rect x="222.6" y="249.9" width="2.9" height="2.1" fill="#10b981" opacity="0.88"/><rect x="225.5" y="250.1" width="2.9" height="1.9" fill="#10b981" opacity="0.88"/><rect x="228.4" y="249.9" width="2.9" height="2.1" fill="#10b981" opacity="0.88"/><rect x="231.3" y="249.6" width="2.9" height="2.4" fill="#10b981" opacity="0.88"/><rect x="234.2" y="249.3" width="2.9" height="2.7" fill="#10b981" opacity="0.88"/><rect x="237.1" y="248.7" width="2.9" height="3.3" fill="#10b981" opacity="0.88"/><rect x="240.0" y="248.7" width="2.9" height="3.3" fill="#10b981" opacity="0.88"/><rect x="242.9" y="248.7" width="2.9" height="3.3" fill="#10b981" opacity="0.88"/><rect x="245.7" y="248.7" width="2.9" height="3.3" fill="#10b981" opacity="0.88"/><rect x="248.6" y="248.7" width="2.9" height="3.3" fill="#10b981" opacity="0.88"/><rect x="251.5" y="248.7" width="2.9" height="3.3" fill="#10b981" opacity="0.88"/><rect x="254.4" y="249.9" width="2.9" height="2.1" fill="#10b981" opacity="0.88"/><rect x="257.3" y="251.2" width="2.9" height="1.0" fill="#10b981" opacity="0.88"/><rect x="260.2" y="252.0" width="2.9" height="1.0" fill="#38bdf8" opacity="0.88"/><rect x="263.1" y="252.0" width="2.9" height="2.1" fill="#38bdf8" opacity="0.88"/><rect x="266.0" y="252.0" width="2.9" height="3.6" fill="#38bdf8" opacity="0.88"/><rect x="268.8" y="252.0" width="2.9" height="3.8" fill="#38bdf8" opacity="0.88"/><rect x="271.7" y="252.0" width="2.9" height="4.0" fill="#38bdf8" opacity="0.88"/><rect x="274.6" y="252.0" width="2.9" height="4.1" fill="#38bdf8" opacity="0.88"/><rect x="277.5" y="252.0" width="2.9" height="4.3" fill="#38bdf8" opacity="0.88"/><rect x="280.4" y="252.0" width="2.9" height="4.3" fill="#38bdf8" opacity="0.88"/><rect x="283.3" y="252.0" width="2.9" height="4.4" fill="#38bdf8" opacity="0.88"/><rect x="286.2" y="252.0" width="2.9" height="4.6" fill="#38bdf8" opacity="0.88"/><rect x="289.1" y="252.0" width="2.9" height="4.7" fill="#38bdf8" opacity="0.88"/><rect x="292.0" y="252.0" width="2.9" height="4.7" fill="#38bdf8" opacity="0.88"/><rect x="294.8" y="252.0" width="2.9" height="4.7" fill="#38bdf8" opacity="0.88"/><rect x="297.7" y="252.0" width="2.9" height="4.8" fill="#38bdf8" opacity="0.88"/><rect x="300.6" y="252.0" width="2.9" height="4.8" fill="#38bdf8" opacity="0.88"/><rect x="303.5" y="252.0" width="2.9" height="4.9" fill="#38bdf8" opacity="0.88"/><rect x="306.4" y="252.0" width="2.9" height="4.9" fill="#38bdf8" opacity="0.88"/><rect x="309.3" y="252.0" width="2.9" height="5.0" fill="#38bdf8" opacity="0.88"/><rect x="312.2" y="252.0" width="2.9" height="5.0" fill="#38bdf8" opacity="0.88"/><rect x="315.1" y="252.0" width="2.9" height="5.1" fill="#38bdf8" opacity="0.88"/><rect x="318.0" y="252.0" width="2.9" height="5.1" fill="#38bdf8" opacity="0.88"/><rect x="320.8" y="252.0" width="2.9" height="5.1" fill="#38bdf8" opacity="0.88"/><rect x="323.7" y="252.0" width="2.9" height="5.1" fill="#38bdf8" opacity="0.88"/><rect x="326.6" y="252.0" width="2.9" height="5.2" fill="#38bdf8" opacity="0.88"/><rect x="329.5" y="252.0" width="2.9" height="5.2" fill="#38bdf8" opacity="0.88"/><rect x="332.4" y="252.0" width="2.9" height="5.3" fill="#38bdf8" opacity="0.88"/><rect x="335.3" y="252.0" width="2.9" height="5.3" fill="#38bdf8" opacity="0.88"/><rect x="338.2" y="252.0" width="2.9" height="5.3" fill="#38bdf8" opacity="0.88"/><rect x="341.1" y="252.0" width="2.9" height="5.3" fill="#38bdf8" opacity="0.88"/><rect x="343.9" y="252.0" width="2.9" height="5.3" fill="#38bdf8" opacity="0.88"/><rect x="346.8" y="252.0" width="2.9" height="5.3" fill="#38bdf8" opacity="0.88"/><rect x="349.7" y="252.0" width="2.9" height="5.4" fill="#38bdf8" opacity="0.88"/><rect x="352.6" y="252.0" width="2.9" height="5.4" fill="#38bdf8" opacity="0.88"/><rect x="355.5" y="252.0" width="2.9" height="5.6" fill="#38bdf8" opacity="0.88"/><rect x="358.4" y="252.0" width="2.9" height="5.6" fill="#38bdf8" opacity="0.88"/><rect x="361.3" y="252.0" width="2.9" height="5.6" fill="#38bdf8" opacity="0.88"/><rect x="364.2" y="252.0" width="2.9" height="5.6" fill="#38bdf8" opacity="0.88"/><rect x="367.1" y="252.0" width="2.9" height="5.6" fill="#38bdf8" opacity="0.88"/><rect x="369.9" y="252.0" width="2.9" height="5.6" fill="#38bdf8" opacity="0.88"/><rect x="372.8" y="252.0" width="2.9" height="5.6" fill="#38bdf8" opacity="0.88"/><rect x="375.7" y="252.0" width="2.9" height="5.7" fill="#38bdf8" opacity="0.88"/><rect x="378.6" y="252.0" width="2.9" height="5.7" fill="#38bdf8" opacity="0.88"/><rect x="381.5" y="252.0" width="2.9" height="5.7" fill="#38bdf8" opacity="0.88"/><rect x="384.4" y="252.0" width="2.9" height="5.7" fill="#38bdf8" opacity="0.88"/><rect x="387.3" y="252.0" width="2.9" height="4.2" fill="#38bdf8" opacity="0.88"/><rect x="390.2" y="252.0" width="2.9" height="5.1" fill="#38bdf8" opacity="0.88"/><rect x="393.0" y="252.0" width="2.9" height="6.2" fill="#38bdf8" opacity="0.88"/><rect x="395.9" y="252.0" width="2.9" height="7.3" fill="#38bdf8" opacity="0.88"/><rect x="398.8" y="252.0" width="2.9" height="8.4" fill="#38bdf8" opacity="0.88"/><rect x="401.7" y="252.0" width="2.9" height="11.0" fill="#f5b800" opacity="0.88"/><rect x="404.6" y="252.0" width="2.9" height="11.3" fill="#f5b800" opacity="0.88"/><rect x="407.5" y="252.0" width="2.9" height="11.6" fill="#f5b800" opacity="0.88"/><rect x="410.4" y="252.0" width="2.9" height="11.8" fill="#f5b800" opacity="0.88"/><rect x="413.3" y="252.0" width="2.9" height="11.8" fill="#f5b800" opacity="0.88"/><rect x="416.2" y="252.0" width="2.9" height="11.9" fill="#f5b800" opacity="0.88"/><rect x="419.0" y="252.0" width="2.9" height="11.7" fill="#f5b800" opacity="0.88"/><rect x="421.9" y="252.0" width="2.9" height="11.4" fill="#f5b800" opacity="0.88"/><rect x="424.8" y="252.0" width="2.9" height="11.2" fill="#f5b800" opacity="0.88"/><rect x="427.7" y="252.0" width="2.9" height="11.0" fill="#f5b800" opacity="0.88"/><rect x="430.6" y="252.0" width="2.9" height="10.8" fill="#f5b800" opacity="0.88"/><rect x="433.5" y="252.0" width="2.9" height="10.9" fill="#f5b800" opacity="0.88"/><rect x="436.4" y="252.0" width="2.9" height="10.7" fill="#f5b800" opacity="0.88"/><rect x="439.3" y="252.0" width="2.9" height="10.3" fill="#f5b800" opacity="0.88"/><rect x="442.1" y="252.0" width="2.9" height="10.2" fill="#f5b800" opacity="0.88"/><rect x="445.0" y="252.0" width="2.9" height="10.1" fill="#f5b800" opacity="0.88"/><rect x="447.9" y="252.0" width="2.9" height="10.2" fill="#f5b800" opacity="0.88"/><rect x="450.8" y="252.0" width="2.9" height="10.4" fill="#f5b800" opacity="0.88"/><rect x="453.7" y="252.0" width="2.9" height="10.9" fill="#f5b800" opacity="0.88"/><rect x="456.6" y="252.0" width="2.9" height="11.2" fill="#f5b800" opacity="0.88"/><rect x="459.5" y="252.0" width="2.9" height="11.2" fill="#f5b800" opacity="0.88"/><rect x="462.4" y="252.0" width="2.9" height="11.2" fill="#f5b800" opacity="0.88"/><rect x="465.3" y="252.0" width="2.9" height="11.1" fill="#f5b800" opacity="0.88"/><rect x="468.1" y="252.0" width="2.9" height="11.2" fill="#f5b800" opacity="0.88"/><rect x="471.0" y="252.0" width="2.9" height="11.1" fill="#f5b800" opacity="0.88"/><rect x="473.9" y="252.0" width="2.9" height="11.0" fill="#f5b800" opacity="0.88"/><rect x="476.8" y="252.0" width="2.9" height="10.7" fill="#f5b800" opacity="0.88"/><rect x="479.7" y="252.0" width="2.9" height="10.6" fill="#f5b800" opacity="0.88"/><rect x="482.6" y="252.0" width="2.9" height="10.4" fill="#f5b800" opacity="0.88"/><rect x="485.5" y="252.0" width="2.9" height="10.7" fill="#f5b800" opacity="0.88"/><rect x="488.4" y="252.0" width="2.9" height="11.1" fill="#f5b800" opacity="0.88"/><rect x="491.3" y="252.0" width="2.9" height="12.0" fill="#f5b800" opacity="0.88"/><rect x="494.1" y="252.0" width="2.9" height="12.4" fill="#f5b800" opacity="0.88"/><rect x="497.0" y="252.0" width="2.9" height="12.7" fill="#f5b800" opacity="0.88"/><rect x="499.9" y="252.0" width="2.9" height="12.2" fill="#f5b800" opacity="0.88"/><rect x="502.8" y="252.0" width="2.9" height="11.8" fill="#f5b800" opacity="0.88"/><rect x="505.7" y="252.0" width="2.9" height="10.9" fill="#f5b800" opacity="0.88"/><rect x="508.6" y="252.0" width="2.9" height="10.4" fill="#f5b800" opacity="0.88"/><rect x="511.5" y="252.0" width="2.9" height="10.4" fill="#f5b800" opacity="0.88"/><rect x="514.4" y="252.0" width="2.9" height="10.9" fill="#f5b800" opacity="0.88"/><rect x="517.2" y="252.0" width="2.9" height="11.4" fill="#f5b800" opacity="0.88"/><rect x="520.1" y="252.0" width="2.9" height="11.6" fill="#f5b800" opacity="0.88"/><rect x="523.0" y="252.0" width="2.9" height="11.3" fill="#f5b800" opacity="0.88"/><rect x="525.9" y="252.0" width="2.9" height="10.9" fill="#f5b800" opacity="0.88"/><rect x="528.8" y="252.0" width="2.9" height="10.6" fill="#f5b800" opacity="0.88"/><rect x="531.7" y="252.0" width="2.9" height="10.3" fill="#f5b800" opacity="0.88"/><rect x="534.6" y="252.0" width="2.9" height="10.4" fill="#f5b800" opacity="0.88"/><rect x="537.5" y="252.0" width="2.9" height="10.9" fill="#f5b800" opacity="0.88"/><rect x="540.4" y="252.0" width="2.9" height="11.1" fill="#f5b800" opacity="0.88"/><rect x="543.2" y="252.0" width="2.9" height="10.9" fill="#f5b800" opacity="0.88"/><rect x="546.1" y="252.0" width="2.9" height="10.2" fill="#f5b800" opacity="0.88"/><rect x="549.0" y="252.0" width="2.9" height="9.3" fill="#f5b800" opacity="0.88"/><rect x="551.9" y="252.0" width="2.9" height="8.7" fill="#38bdf8" opacity="0.88"/><rect x="554.8" y="252.0" width="2.9" height="8.0" fill="#38bdf8" opacity="0.88"/><rect x="557.7" y="252.0" width="2.9" height="7.8" fill="#38bdf8" opacity="0.88"/><rect x="560.6" y="252.0" width="2.9" height="7.6" fill="#38bdf8" opacity="0.88"/><rect x="563.5" y="252.0" width="2.9" height="7.6" fill="#38bdf8" opacity="0.88"/><rect x="566.3" y="252.0" width="2.9" height="7.1" fill="#38bdf8" opacity="0.88"/><rect x="569.2" y="252.0" width="2.9" height="6.9" fill="#38bdf8" opacity="0.88"/><rect x="572.1" y="252.0" width="2.9" height="6.8" fill="#38bdf8" opacity="0.88"/><rect x="575.0" y="252.0" width="2.9" height="6.9" fill="#38bdf8" opacity="0.88"/><rect x="577.9" y="252.0" width="2.9" height="6.9" fill="#38bdf8" opacity="0.88"/><rect x="580.8" y="252.0" width="2.9" height="6.8" fill="#38bdf8" opacity="0.88"/><rect x="583.7" y="252.0" width="2.9" height="6.1" fill="#38bdf8" opacity="0.88"/><rect x="586.6" y="252.0" width="2.9" height="5.1" fill="#38bdf8" opacity="0.88"/><rect x="589.5" y="252.0" width="2.9" height="3.9" fill="#38bdf8" opacity="0.88"/><rect x="592.3" y="252.0" width="2.9" height="2.8" fill="#38bdf8" opacity="0.88"/><rect x="595.2" y="252.0" width="2.9" height="1.9" fill="#38bdf8" opacity="0.88"/><rect x="598.1" y="252.0" width="2.9" height="1.3" fill="#38bdf8" opacity="0.88"/><rect x="601.0" y="252.0" width="2.9" height="1.2" fill="#38bdf8" opacity="0.88"/><rect x="603.9" y="252.0" width="2.9" height="1.6" fill="#38bdf8" opacity="0.88"/><rect x="606.8" y="252.0" width="2.9" height="2.2" fill="#38bdf8" opacity="0.88"/><rect x="609.7" y="252.0" width="2.9" height="2.6" fill="#38bdf8" opacity="0.88"/><rect x="612.6" y="252.0" width="2.9" height="2.8" fill="#38bdf8" opacity="0.88"/><rect x="615.4" y="252.0" width="2.9" height="2.4" fill="#38bdf8" opacity="0.88"/><rect x="618.3" y="252.0" width="2.9" height="2.0" fill="#38bdf8" opacity="0.88"/><rect x="621.2" y="252.0" width="2.9" height="1.1" fill="#38bdf8" opacity="0.88"/><rect x="624.1" y="252.0" width="2.9" height="1.0" fill="#38bdf8" opacity="0.88"/><rect x="627.0" y="252.0" width="2.9" height="1.0" fill="#38bdf8" opacity="0.88"/><rect x="629.9" y="252.0" width="2.9" height="1.0" fill="#38bdf8" opacity="0.88"/><rect x="632.8" y="252.0" width="2.9" height="1.0" fill="#10b981" opacity="0.88"/><rect x="635.7" y="251.9" width="2.9" height="1.0" fill="#10b981" opacity="0.88"/><rect x="638.6" y="251.6" width="2.9" height="1.0" fill="#10b981" opacity="0.88"/><rect x="641.4" y="251.1" width="2.9" height="1.0" fill="#10b981" opacity="0.88"/><rect x="644.3" y="250.4" width="2.9" height="1.6" fill="#10b981" opacity="0.88"/><rect x="647.2" y="249.9" width="2.9" height="2.1" fill="#10b981" opacity="0.88"/><rect x="650.1" y="249.6" width="2.9" height="2.4" fill="#10b981" opacity="0.88"/><rect x="653.0" y="249.6" width="2.9" height="2.4" fill="#10b981" opacity="0.88"/><rect x="655.9" y="249.9" width="2.9" height="2.1" fill="#10b981" opacity="0.88"/><rect x="658.8" y="250.4" width="2.9" height="1.6" fill="#10b981" opacity="0.88"/><rect x="661.7" y="250.9" width="2.9" height="1.1" fill="#10b981" opacity="0.88"/><rect x="664.6" y="251.2" width="2.9" height="1.0" fill="#10b981" opacity="0.88"/><rect x="667.4" y="251.3" width="2.9" height="1.0" fill="#10b981" opacity="0.88"/><rect x="670.3" y="251.3" width="2.9" height="1.0" fill="#10b981" opacity="0.88"/><rect x="673.2" y="251.2" width="2.9" height="1.0" fill="#10b981" opacity="0.88"/><rect x="676.1" y="250.9" width="2.9" height="1.1" fill="#10b981" opacity="0.88"/><rect x="679.0" y="250.6" width="2.9" height="1.4" fill="#10b981" opacity="0.88"/><rect x="681.9" y="250.2" width="2.9" height="1.8" fill="#10b981" opacity="0.88"/><rect x="684.8" y="250.0" width="2.9" height="2.0" fill="#10b981" opacity="0.88"/><rect x="687.7" y="249.8" width="2.9" height="2.2" fill="#10b981" opacity="0.88"/><rect x="690.5" y="249.8" width="2.9" height="2.2" fill="#10b981" opacity="0.88"/><rect x="693.4" y="250.0" width="2.9" height="2.0" fill="#10b981" opacity="0.88"/><rect x="696.3" y="250.2" width="2.9" height="1.8" fill="#10b981" opacity="0.88"/><rect x="699.2" y="250.1" width="2.9" height="1.9" fill="#10b981" opacity="0.88"/><rect x="702.1" y="250.1" width="2.9" height="1.9" fill="#10b981" opacity="0.88"/><rect x="705.0" y="250.0" width="2.9" height="2.0" fill="#10b981" opacity="0.88"/><rect x="707.9" y="249.7" width="2.9" height="2.3" fill="#10b981" opacity="0.88"/><rect x="710.8" y="249.2" width="2.9" height="2.8" fill="#10b981" opacity="0.88"/><rect x="713.7" y="248.9" width="2.9" height="3.1" fill="#10b981" opacity="0.88"/><rect x="716.5" y="248.7" width="2.9" height="3.3" fill="#10b981" opacity="0.88"/><rect x="719.4" y="248.4" width="2.9" height="3.6" fill="#10b981" opacity="0.88"/><rect x="722.3" y="248.4" width="2.9" height="3.6" fill="#10b981" opacity="0.88"/><rect x="725.2" y="248.6" width="2.9" height="3.4" fill="#10b981" opacity="0.88"/><rect x="728.1" y="248.9" width="2.9" height="3.1" fill="#10b981" opacity="0.88"/><rect x="731.0" y="249.1" width="2.9" height="2.9" fill="#10b981" opacity="0.88"/><rect x="733.9" y="249.2" width="2.9" height="2.8" fill="#10b981" opacity="0.88"/><rect x="736.8" y="249.1" width="2.9" height="2.9" fill="#10b981" opacity="0.88"/><rect x="739.6" y="248.8" width="2.9" height="3.2" fill="#10b981" opacity="0.88"/><rect x="742.5" y="248.4" width="2.9" height="3.6" fill="#10b981" opacity="0.88"/><rect x="745.4" y="248.0" width="2.9" height="4.0" fill="#10b981" opacity="0.88"/><rect x="748.3" y="247.6" width="2.9" height="4.4" fill="#10b981" opacity="0.88"/><rect x="751.2" y="247.3" width="2.9" height="4.7" fill="#10b981" opacity="0.88"/><rect x="754.1" y="247.6" width="2.9" height="4.4" fill="#10b981" opacity="0.88"/><rect x="757.0" y="248.0" width="2.9" height="4.0" fill="#10b981" opacity="0.88"/><rect x="759.9" y="248.4" width="2.9" height="3.6" fill="#10b981" opacity="0.88"/><rect x="762.8" y="248.9" width="2.9" height="3.1" fill="#10b981" opacity="0.88"/><rect x="765.6" y="249.3" width="2.9" height="2.7" fill="#10b981" opacity="0.88"/><rect x="768.5" y="249.2" width="2.9" height="2.8" fill="#10b981" opacity="0.88"/><rect x="771.4" y="248.8" width="2.9" height="3.2" fill="#10b981" opacity="0.88"/><rect x="774.3" y="248.0" width="2.9" height="4.0" fill="#10b981" opacity="0.88"/><rect x="777.2" y="247.4" width="2.9" height="4.6" fill="#10b981" opacity="0.88"/><rect x="780.1" y="247.1" width="2.9" height="4.9" fill="#10b981" opacity="0.88"/><rect x="783.0" y="247.3" width="2.9" height="4.7" fill="#10b981" opacity="0.88"/><rect x="785.9" y="247.9" width="2.9" height="4.1" fill="#10b981" opacity="0.88"/><rect x="788.7" y="248.7" width="2.9" height="3.3" fill="#10b981" opacity="0.88"/><rect x="791.6" y="248.9" width="2.9" height="3.1" fill="#10b981" opacity="0.88"/><rect x="794.5" y="248.7" width="2.9" height="3.3" fill="#10b981" opacity="0.88"/><rect x="797.4" y="248.0" width="2.9" height="4.0" fill="#10b981" opacity="0.88"/><rect x="800.3" y="247.0" width="2.9" height="5.0" fill="#10b981" opacity="0.88"/><rect x="803.2" y="245.8" width="2.9" height="6.2" fill="#10b981" opacity="0.88"/><rect x="806.1" y="245.1" width="2.9" height="6.9" fill="#10b981" opacity="0.88"/><rect x="809.0" y="244.7" width="2.9" height="7.3" fill="#10b981" opacity="0.88"/><rect x="811.9" y="244.7" width="2.9" height="7.3" fill="#10b981" opacity="0.88"/><rect x="814.7" y="244.9" width="2.9" height="7.1" fill="#10b981" opacity="0.88"/><rect x="817.6" y="245.1" width="2.9" height="6.9" fill="#10b981" opacity="0.88"/><rect x="820.5" y="245.1" width="2.9" height="6.9" fill="#10b981" opacity="0.88"/><rect x="823.4" y="245.1" width="2.9" height="6.9" fill="#10b981" opacity="0.88"/><rect x="826.3" y="244.9" width="2.9" height="7.1" fill="#10b981" opacity="0.88"/><rect x="829.2" y="244.9" width="2.9" height="7.1" fill="#10b981" opacity="0.88"/><rect x="832.1" y="244.9" width="2.9" height="7.1" fill="#10b981" opacity="0.88"/><rect x="835.0" y="245.0" width="2.9" height="7.0" fill="#10b981" opacity="0.88"/><rect x="837.9" y="245.0" width="2.9" height="7.0" fill="#10b981" opacity="0.88"/><rect x="840.7" y="245.1" width="2.9" height="6.9" fill="#10b981" opacity="0.88"/><rect x="843.6" y="245.1" width="2.9" height="6.9" fill="#10b981" opacity="0.88"/><rect x="846.5" y="245.1" width="2.9" height="6.9" fill="#10b981" opacity="0.88"/><rect x="849.4" y="245.3" width="2.9" height="6.7" fill="#10b981" opacity="0.88"/><rect x="852.3" y="245.4" width="2.9" height="6.6" fill="#10b981" opacity="0.88"/><rect x="855.2" y="245.6" width="2.9" height="6.4" fill="#10b981" opacity="0.88"/><rect x="858.1" y="245.6" width="2.9" height="6.4" fill="#10b981" opacity="0.88"/><rect x="861.0" y="245.3" width="2.9" height="6.7" fill="#10b981" opacity="0.88"/><rect x="863.8" y="245.0" width="2.9" height="7.0" fill="#10b981" opacity="0.88"/><rect x="866.7" y="244.8" width="2.9" height="7.2" fill="#10b981" opacity="0.88"/><rect x="869.6" y="244.7" width="2.9" height="7.3" fill="#10b981" opacity="0.88"/><rect x="872.5" y="244.4" width="2.9" height="7.6" fill="#10b981" opacity="0.88"/><rect x="875.4" y="244.4" width="2.9" height="7.6" fill="#10b981" opacity="0.88"/><rect x="878.3" y="244.6" width="2.9" height="7.4" fill="#10b981" opacity="0.88"/><rect x="881.2" y="244.7" width="2.9" height="7.3" fill="#10b981" opacity="0.88"/><rect x="884.1" y="244.8" width="2.9" height="7.2" fill="#10b981" opacity="0.88"/><rect x="887.0" y="244.7" width="2.9" height="7.3" fill="#10b981" opacity="0.88"/><rect x="889.8" y="244.2" width="2.9" height="7.8" fill="#10b981" opacity="0.88"/><rect x="892.7" y="243.6" width="2.9" height="8.4" fill="#10b981" opacity="0.88"/><rect x="895.6" y="242.6" width="2.9" height="9.4" fill="#f5b800" opacity="0.88"/><rect x="898.5" y="241.6" width="2.9" height="10.4" fill="#f5b800" opacity="0.88"/><rect x="901.4" y="240.9" width="2.9" height="11.1" fill="#f5b800" opacity="0.88"/><rect x="904.3" y="240.7" width="2.9" height="11.3" fill="#f5b800" opacity="0.88"/><rect x="907.2" y="240.6" width="2.9" height="11.4" fill="#f5b800" opacity="0.88"/><rect x="910.1" y="240.6" width="2.9" height="11.4" fill="#f5b800" opacity="0.88"/><rect x="912.9" y="240.2" width="2.9" height="11.8" fill="#f5b800" opacity="0.88"/><rect x="915.8" y="240.1" width="2.9" height="11.9" fill="#f5b800" opacity="0.88"/><rect x="918.7" y="239.8" width="2.9" height="12.2" fill="#f5b800" opacity="0.88"/><rect x="921.6" y="239.7" width="2.9" height="12.3" fill="#f5b800" opacity="0.88"/><rect x="924.5" y="239.4" width="2.9" height="12.6" fill="#f5b800" opacity="0.88"/><rect x="927.4" y="239.3" width="2.9" height="12.7" fill="#f5b800" opacity="0.88"/><rect x="930.3" y="239.0" width="2.9" height="13.0" fill="#f5b800" opacity="0.88"/><rect x="933.2" y="238.7" width="2.9" height="13.3" fill="#f43f5e" opacity="0.88"/><rect x="936.1" y="238.3" width="2.9" height="13.7" fill="#f43f5e" opacity="0.88"/><rect x="938.9" y="238.6" width="2.9" height="13.4" fill="#f43f5e" opacity="0.88"/><rect x="941.8" y="238.8" width="2.9" height="13.2" fill="#f5b800" opacity="0.88"/><rect x="944.7" y="239.0" width="2.9" height="13.0" fill="#f5b800" opacity="0.88"/><rect x="947.6" y="238.9" width="2.9" height="13.1" fill="#f5b800" opacity="0.88"/><rect x="950.5" y="238.6" width="2.9" height="13.4" fill="#f43f5e" opacity="0.88"/><rect x="953.4" y="238.2" width="2.9" height="13.8" fill="#f43f5e" opacity="0.88"/><rect x="956.3" y="238.0" width="2.9" height="14.0" fill="#f43f5e" opacity="0.88"/><rect x="959.2" y="238.2" width="2.9" height="13.8" fill="#f43f5e" opacity="0.88"/><rect x="962.1" y="238.4" width="2.9" height="13.6" fill="#f43f5e" opacity="0.88"/><rect x="964.9" y="238.7" width="2.9" height="13.3" fill="#f43f5e" opacity="0.88"/><rect x="967.8" y="238.4" width="2.9" height="13.6" fill="#f43f5e" opacity="0.88"/><rect x="970.7" y="238.2" width="2.9" height="13.8" fill="#f43f5e" opacity="0.88"/><rect x="973.6" y="238.0" width="2.9" height="14.0" fill="#f43f5e" opacity="0.88"/><rect x="976.5" y="238.2" width="2.9" height="13.8" fill="#f43f5e" opacity="0.88"/><rect x="979.4" y="238.6" width="2.9" height="13.4" fill="#f43f5e" opacity="0.88"/><rect x="982.3" y="238.9" width="2.9" height="13.1" fill="#f5b800" opacity="0.88"/><rect x="985.2" y="238.8" width="2.9" height="13.2" fill="#f5b800" opacity="0.88"/><rect x="988.0" y="238.4" width="2.9" height="13.6" fill="#f43f5e" opacity="0.88"/><rect x="990.9" y="237.7" width="2.9" height="14.3" fill="#f43f5e" opacity="0.88"/><rect x="993.8" y="237.1" width="2.9" height="14.9" fill="#f43f5e" opacity="0.88"/><rect x="996.7" y="237.1" width="2.9" height="14.9" fill="#f43f5e" opacity="0.88"/><rect x="999.6" y="237.9" width="2.9" height="14.1" fill="#f43f5e" opacity="0.88"/><rect x="1002.5" y="239.3" width="2.9" height="12.7" fill="#f5b800" opacity="0.88"/><rect x="1005.4" y="241.6" width="2.9" height="10.4" fill="#f5b800" opacity="0.88"/><rect x="1008.3" y="243.9" width="2.9" height="8.1" fill="#10b981" opacity="0.88"/><rect x="1011.2" y="246.0" width="2.9" height="6.0" fill="#10b981" opacity="0.88"/><rect x="1014.0" y="247.3" width="2.9" height="4.7" fill="#10b981" opacity="0.88"/><rect x="1016.9" y="247.8" width="2.9" height="4.2" fill="#10b981" opacity="0.88"/><rect x="1019.8" y="247.7" width="2.9" height="4.3" fill="#10b981" opacity="0.88"/><rect x="1022.7" y="247.2" width="2.9" height="4.8" fill="#10b981" opacity="0.88"/><rect x="1025.6" y="246.8" width="2.9" height="5.2" fill="#10b981" opacity="0.88"/><rect x="1028.5" y="246.6" width="2.9" height="5.4" fill="#10b981" opacity="0.88"/><rect x="1031.4" y="246.9" width="2.9" height="5.1" fill="#10b981" opacity="0.88"/><rect x="1034.3" y="247.6" width="2.9" height="4.4" fill="#10b981" opacity="0.88"/><rect x="1037.1" y="248.6" width="2.9" height="3.4" fill="#10b981" opacity="0.88"/><rect x="1040.0" y="250.2" width="2.9" height="1.8" fill="#10b981" opacity="0.88"/><rect x="1042.9" y="252.0" width="2.9" height="1.0" fill="#38bdf8" opacity="0.88"/><rect x="1045.8" y="252.0" width="2.9" height="3.2" fill="#38bdf8" opacity="0.88"/><rect x="1048.7" y="252.0" width="2.9" height="6.0" fill="#38bdf8" opacity="0.88"/><rect x="1051.6" y="252.0" width="2.9" height="8.7" fill="#38bdf8" opacity="0.88"/><rect x="1054.5" y="252.0" width="2.9" height="10.8" fill="#f5b800" opacity="0.88"/><rect x="1057.4" y="252.0" width="2.9" height="12.3" fill="#f5b800" opacity="0.88"/><rect x="1060.3" y="252.0" width="2.9" height="13.2" fill="#f5b800" opacity="0.88"/><rect x="1063.1" y="252.0" width="2.9" height="13.9" fill="#f43f5e" opacity="0.88"/><rect x="1066.0" y="252.0" width="2.9" height="14.1" fill="#f43f5e" opacity="0.88"/><rect x="1068.9" y="252.0" width="2.9" height="14.1" fill="#f43f5e" opacity="0.88"/><rect x="1071.8" y="252.0" width="2.9" height="13.1" fill="#f5b800" opacity="0.88"/><rect x="1074.7" y="252.0" width="2.9" height="11.1" fill="#f5b800" opacity="0.88"/><rect x="1077.6" y="252.0" width="2.9" height="8.2" fill="#38bdf8" opacity="0.88"/><rect x="1080.5" y="252.0" width="2.9" height="5.1" fill="#38bdf8" opacity="0.88"/><rect x="1083.4" y="252.0" width="2.9" height="2.1" fill="#38bdf8" opacity="0.88"/><rect x="1086.2" y="251.8" width="2.9" height="1.0" fill="#10b981" opacity="0.88"/><rect x="1089.1" y="249.9" width="2.9" height="2.1" fill="#10b981" opacity="0.88"/><rect x="1092.0" y="248.8" width="2.9" height="3.2" fill="#10b981" opacity="0.88"/><rect x="1094.9" y="248.0" width="2.9" height="4.0" fill="#10b981" opacity="0.88"/><rect x="1097.8" y="247.3" width="2.9" height="4.7" fill="#10b981" opacity="0.88"/><rect x="1100.7" y="246.4" width="2.9" height="5.6" fill="#10b981" opacity="0.88"/><rect x="1103.6" y="245.4" width="2.9" height="6.6" fill="#10b981" opacity="0.88"/><rect x="1106.5" y="244.0" width="2.9" height="8.0" fill="#10b981" opacity="0.88"/><rect x="1109.4" y="242.7" width="2.9" height="9.3" fill="#f5b800" opacity="0.88"/><rect x="1112.2" y="241.4" width="2.9" height="10.6" fill="#f5b800" opacity="0.88"/><rect x="1115.1" y="240.9" width="2.9" height="11.1" fill="#f5b800" opacity="0.88"/><rect x="1118.0" y="241.1" width="2.9" height="10.9" fill="#f5b800" opacity="0.88"/><rect x="1120.9" y="242.4" width="2.9" height="9.6" fill="#f5b800" opacity="0.88"/><rect x="1123.8" y="243.1" width="2.9" height="8.9" fill="#f5b800" opacity="0.88"/><rect x="1126.7" y="244.0" width="2.9" height="8.0" fill="#10b981" opacity="0.88"/><rect x="1129.6" y="245.3" width="2.9" height="6.7" fill="#10b981" opacity="0.88"/>
+    </svg>
+      <div class="legend-row" style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px;">
+        <span><span class="dot" style="background:#38bdf8;"></span><strong>Bare-Earth Road Surface (mPD)</strong> — 6cm Mesh + 0.5m LiDAR validated</span>
+        <span><span class="dot" style="background:#f43f5e;"></span><strong>Raw LandsD 5m DTM (dashed)</strong> — includes canopy/bridge spikes</span>
+        <span><span class="dot" style="background:#f5b800;"></span>Steep Zone (8–12% grade)</span>
+        <span><span class="dot" style="background:#f43f5e;"></span>Exam Hill-Start Danger (&gt;12% grade, localized 17–20% on ramps/kerbs)</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: VERIFIED TURN-BY-TURN ROUTE TABLE -->
+  <section id="turn-table">
+    <div class="section-head">
+      <div>
+        <div class="section-num">Section 03 · Verified Turn-by-Turn Route Definition</div>
+        <h2>Authentic Blue Pool Road Loop (跑馬地考試路線一 · 藍塘道線)</h2>
+        <p class="section-desc">Cross-verified against 4 real HK driving-test videos (<code>0n_-g1r-Oyo</code> primary, <code>a1KnGXgZwe0</code> real exam, <code>FJHud-IzJj0</code> C Fu Chan, <code>VuGEVaQQA_w</code> Fai Sir) and official HK Transport Department <code>RdNet_IRNP</code> one-way flow (<code>TRAVEL_DIRECTION=3</code> = one-way against digitization).</p>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Leg</th>
+            <th>Street (EN / 繁體)</th>
+            <th>Entry Maneuver</th>
+            <th>HK TD Flow</th>
+            <th>Distance</th>
+            <th>Elevation (mPD)</th>
+            <th>Peak Grade (25m)</th>
+            <th>Speed Limit</th>
+            <th>Key Exam Traps Observed on Video</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="mono"><strong>01</strong></td>
+            <td><strong>Hawthorn Road</strong><br/><span style="color:var(--text-muted)">荷塘道（北行落斜）</span></td>
+            <td><span class="pill pill-good">START</span> Exit 15 Hawthorn Rd</td>
+            <td>2-way → 1-way N</td>
+            <td class="mono">157 m</td>
+            <td class="mono">49.8 → 35.5 m<br/><span style="color:#38bdf8">(-14.3 m)</span></td>
+            <td><span class="pill pill-p0">-15.3%</span></td>
+            <td class="mono">30 / 50</td>
+            <td>Blind exit bend, School sign, speed creep downhill, parked <code>死車</code> gauntlet, Give Way facing Riverain Valley</td>
+          </tr>
+          <tr>
+            <td class="mono"><strong>02</strong></td>
+            <td><strong>Sing Woo Road</strong><br/><span style="color:var(--text-muted)">成和道（上斜往藍塘道）</span></td>
+            <td><span class="pill pill-p1">RIGHT #1</span></td>
+            <td>Two-way</td>
+            <td class="mono">122 m</td>
+            <td class="mono">35.6 → 48.9 m<br/><span style="color:#fda4af">(+13.3 m)</span></td>
+            <td><span class="pill pill-p0">+13.3%</span></td>
+            <td class="mono">50 km/h</td>
+            <td>Uphill launch after Give Way, Sing Woo Crescent merge left, <code>REDUCE SPEED NOW</code>, Traffic Signal #1 &amp; Yellow Box outside SJ Ballet</td>
+          </tr>
+          <tr>
+            <td class="mono"><strong>03</strong></td>
+            <td><strong>Blue Pool Road</strong><br/><span style="color:var(--text-muted)">藍塘道（全程落斜）</span></td>
+            <td><span class="pill pill-p2">LEFT #1</span></td>
+            <td>Two-way → 1-way split</td>
+            <td class="mono">683 m</td>
+            <td class="mono">49.1 → 8.9 m<br/><span style="color:#38bdf8">(-40.2 m)</span></td>
+            <td><span class="pill pill-p1">-11.4%</span></td>
+            <td class="mono">50 km/h</td>
+            <td>Long narrow hillside descent, parked vans/lorries, <strong>Double White Lines (雙白線)</strong>, central refuge bollard, <strong>Zebra Crossing + Belisha beacons</strong>, Give Way + Mandatory Left</td>
+          </tr>
+          <tr>
+            <td class="mono"><strong>04</strong></td>
+            <td><strong>Wong Nai Chung Rd → Sing Woo Rd</strong><br/><span style="color:var(--text-muted)">黃泥涌道左轉成和道（全程上斜）</span></td>
+            <td><span class="pill pill-p2">LEFT #2 &amp; #3</span></td>
+            <td>1-way S → Two-way</td>
+            <td class="mono">694 m</td>
+            <td class="mono">8.7 → 49.0 m<br/><span style="color:#fda4af">(+40.3 m)</span></td>
+            <td><span class="pill pill-p0">+13.4%</span></td>
+            <td class="mono">50 km/h</td>
+            <td>Immediate left swing past 29 WNC Rd into Sing Woo Rd; Hospital Traffic Light #2 &amp; <code>8–10/5–7</code> clearway; <code>巴士站</code>; Hang Seng <strong>Yellow Box</strong> &amp; refuge jaywalkers; Happy Valley Police Station side-street nose-outs; steep climb behind green PLB minibus to Signal #3</td>
+          </tr>
+          <tr>
+            <td class="mono"><strong>05</strong></td>
+            <td><strong>Holly Road</strong><br/><span style="color:var(--text-muted)">冬青道（西行單程）</span></td>
+            <td><span class="pill pill-p1">RIGHT #2</span></td>
+            <td>One-way W</td>
+            <td class="mono">122 m</td>
+            <td class="mono">49.2 → 44.7 m<br/><span style="color:#38bdf8">(-4.5 m)</span></td>
+            <td><span class="pill pill-p0">-12.7%</span></td>
+            <td class="mono">50 km/h</td>
+            <td>Avoid <code>學</code> Learners Prohibited straight/left up Blue Pool Rd south &amp; right-side green minibus bay; tight squeeze between cones &amp; parked Tesla on blind crest; Give Way triangle facing Waiga Mansion</td>
+          </tr>
+          <tr>
+            <td class="mono"><strong>06</strong></td>
+            <td><strong>Hawthorn Road</strong><br/><span style="color:var(--text-muted)">荷塘道（南行上斜返試場）</span></td>
+            <td><span class="pill pill-p2">LEFT #4</span></td>
+            <td>Two-way</td>
+            <td class="mono">82 m</td>
+            <td class="mono">44.7 → 49.3 m<br/><span style="color:#fda4af">(+4.6 m)</span></td>
+            <td><span class="pill pill-p1">+10.0%</span></td>
+            <td class="mono">30 km/h</td>
+            <td>Tight left turn uphill from Give Way, uphill pedestrians left, twin <code>30 km/h</code> blind hairpin return into 15 Hawthorn Rd Test Centre bay</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 4: 17 SIDE-BY-SIDE DASHCAM VS HK GOV 3D COMPARISON CARDS -->
+  <section id="comparisons">
+    <div class="section-head">
+      <div>
+        <div class="section-num">Section 04 · Side-by-Side Visual Route-Fidelity Audit</div>
+        <h2>All 17 Key Spots: Real Dashcam Video vs. Locally Rendered HK Gov 3D</h2>
+        <p class="section-desc">Every spot pairs a visually verified, UI-free 1080p dashcam screenshot from <code>0n_-g1r-Oyo</code> (left) against our local Three.js WebGL render of the official downloaded HK Government PLAND 6cm 3D Photo-realistic mesh at the exact GPS, bare-earth elevation &amp; driver heading (right). Click any image to inspect full-screen.</p>
+      </div>
+    </div>
+
+    <div class="jump-bar">
+      <a class="jump-btn" href="#spot-01"><span class="mono" style="color:var(--amber)">#01</span> 荷塘道 (00:07)</a><a class="jump-btn" href="#spot-02"><span class="mono" style="color:var(--amber)">#02</span> 荷塘道 (00:20)</a><a class="jump-btn" href="#spot-03"><span class="mono" style="color:var(--amber)">#03</span> 荷塘道 (00:30)</a><a class="jump-btn" href="#spot-04"><span class="mono" style="color:var(--amber)">#04</span> 荷塘道 (00:50)</a><a class="jump-btn" href="#spot-05"><span class="mono" style="color:var(--amber)">#05</span> 成和道 (01:10)</a><a class="jump-btn" href="#spot-06"><span class="mono" style="color:var(--amber)">#06</span> 藍塘道 (01:20)</a><a class="jump-btn" href="#spot-07"><span class="mono" style="color:var(--amber)">#07</span> 藍塘道 (01:50)</a><a class="jump-btn" href="#spot-08"><span class="mono" style="color:var(--amber)">#08</span> 藍塘道 (02:10)</a><a class="jump-btn" href="#spot-09"><span class="mono" style="color:var(--amber)">#09</span> 藍塘道 (02:30)</a><a class="jump-btn" href="#spot-10"><span class="mono" style="color:var(--amber)">#10</span> 藍塘道 (02:50)</a><a class="jump-btn" href="#spot-11"><span class="mono" style="color:var(--amber)">#11</span> 藍塘道 (03:00)</a><a class="jump-btn" href="#spot-12"><span class="mono" style="color:var(--amber)">#12</span> 成和道 (03:22)</a><a class="jump-btn" href="#spot-13"><span class="mono" style="color:var(--amber)">#13</span> 成和道 (04:20)</a><a class="jump-btn" href="#spot-14"><span class="mono" style="color:var(--amber)">#14</span> 成和道 (04:40)</a><a class="jump-btn" href="#spot-15"><span class="mono" style="color:var(--amber)">#15</span> 冬青道 (05:40)</a><a class="jump-btn" href="#spot-16"><span class="mono" style="color:var(--amber)">#16</span> 冬青道 (05:50)</a><a class="jump-btn" href="#spot-17"><span class="mono" style="color:var(--amber)">#17</span> 荷塘道 (06:08)</a>
+    </div>
+
+    <div class="spot-list">
+      
+    <article class="spot-card" id="spot-01">
+      <div class="spot-header">
+        <div class="spot-title-wrap">
+          <span class="spot-num">SPOT 01</span>
+          <div>
+            <h3>Start: 15 Hawthorn Rd Test Centre Exit</h3>
+            <div class="spot-zh">起點：荷塘道15號考試中心出閘 · <span class="mono">HAWTHORN ROAD (荷塘道)</span></div>
+          </div>
+        </div>
+        <div class="spot-badges">
+          <span class="pill pill-cat">d = 10 m</span>
+          <span class="pill pill-p1">↘ -10.1% grade</span>
+          <span class="pill pill-good">49.1 mPD</span>
+          <span class="pill pill-p2">HDG 24°</span>
+          
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <figure class="compare-pane">
+          <div class="pane-label pane-video">
+            <span>🎥 REAL DRIVING-TEST DASHCAM</span>
+            <span class="mono">0n_-g1r-Oyo @ 00:07</span>
+          </div>
+          <img src="assets/video/spot_01.jpg" alt="Real dashcam frame Spot 01: Start: 15 Hawthorn Rd Test Centre Exit" loading="lazy" class="zoomable" />
+          <figcaption>Source: <code>@gopassdrivingcentre</code> (1080p HD forward windshield POV, UI-free frame <code>spot_01.jpg</code>)</figcaption>
+        </figure>
+
+        <figure class="compare-pane">
+          <div class="pane-label pane-gov3d">
+            <span>🏛️ HK GOV 3D MATCH (PLAND 6cm MESH)</span>
+            <span class="mono">22.26530°N, 114.18731°E</span>
+          </div>
+          <img src="assets/gov3d/spot_01.jpg" alt="HK Gov 3D render Spot 01: Start: 15 Hawthorn Rd Test Centre Exit" loading="lazy" class="zoomable" />
+          <figcaption>HK1980 Grid: <code>E 837344.0, N 814053.4</code> · Camera: <code>49.1m + 1.6m eye</code> · Heading <code>24.1°</code> · Pitch <code>-2°</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="audit-grid">
+        <div class="audit-box">
+          <div class="audit-k">Exam Maneuver</div>
+          <div class="audit-v">Exit 15 Hawthorn Rd gate rounding tight retaining-wall bend Northbound</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible HK Road Markings</div>
+          <div class="audit-v">White dashed centerline ahead, concrete drainage channel kerb</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible Signs &amp; Street Furniture</div>
+          <div class="audit-v">Hawthorn Road / 荷塘道 street plate, Road Hump warning, Two-Way Traffic (↑↓)</div>
+        </div>
+        <div class="audit-box audit-trap">
+          <div class="audit-k">⚠️ Exam Traps &amp; HK Chaos Hazards</div>
+          <div class="audit-v">Blind hairpin exit, narrow two-way carriageway, immediate downhill gradient</div>
+        </div>
+        <div class="audit-box audit-delta" style="grid-column: 1 / -1;">
+          <div class="audit-k">🛠️ Custom Authoring Required Over Raw HK Gov 3D Mesh</div>
+          <div class="audit-v">Author crisp concrete retaining wall, cantilevered Precious Blood Kindergarten wing, HK street plate &amp; exact 30 km/h / hump signs</div>
+        </div>
+      </div>
+    </article>
+    
+    <article class="spot-card" id="spot-02">
+      <div class="spot-header">
+        <div class="spot-title-wrap">
+          <span class="spot-num">SPOT 02</span>
+          <div>
+            <h3>Hawthorn Rd Steep Downhill Straight</h3>
+            <div class="spot-zh">荷塘道北行急落斜段 · <span class="mono">HAWTHORN ROAD (荷塘道)</span></div>
+          </div>
+        </div>
+        <div class="spot-badges">
+          <span class="pill pill-cat">d = 55 m</span>
+          <span class="pill pill-p2">↘ -4.2% grade</span>
+          <span class="pill pill-good">45.1 mPD</span>
+          <span class="pill pill-p2">HDG 24°</span>
+           <span class="pill pill-p0" title="Raw 5m DTM includes overhanging trees/structures">5m DTM err +3.4m</span>
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <figure class="compare-pane">
+          <div class="pane-label pane-video">
+            <span>🎥 REAL DRIVING-TEST DASHCAM</span>
+            <span class="mono">0n_-g1r-Oyo @ 00:20</span>
+          </div>
+          <img src="assets/video/spot_02.jpg" alt="Real dashcam frame Spot 02: Hawthorn Rd Steep Downhill Straight" loading="lazy" class="zoomable" />
+          <figcaption>Source: <code>@gopassdrivingcentre</code> (1080p HD forward windshield POV, UI-free frame <code>spot_03.jpg</code>)</figcaption>
+        </figure>
+
+        <figure class="compare-pane">
+          <div class="pane-label pane-gov3d">
+            <span>🏛️ HK GOV 3D MATCH (PLAND 6cm MESH)</span>
+            <span class="mono">22.26567°N, 114.18749°E</span>
+          </div>
+          <img src="assets/gov3d/spot_02.jpg" alt="HK Gov 3D render Spot 02: Hawthorn Rd Steep Downhill Straight" loading="lazy" class="zoomable" />
+          <figcaption>HK1980 Grid: <code>E 837362.5, N 814094.5</code> · Camera: <code>45.1m + 1.6m eye</code> · Heading <code>24.2°</code> · Pitch <code>-7°</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="audit-grid">
+        <div class="audit-box">
+          <div class="audit-k">Exam Maneuver</div>
+          <div class="audit-v">Descend steep -15.3% residential canyon past orange litter bin &amp; school wall</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible HK Road Markings</div>
+          <div class="audit-v">White dashed centerline, painted forward &amp; opposing white directional arrows</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible Signs &amp; Street Furniture</div>
+          <div class="audit-v">Two-Way Traffic (↑↓) red triangle, School / 學校 warning</div>
+        </div>
+        <div class="audit-box audit-trap">
+          <div class="audit-k">⚠️ Exam Traps &amp; HK Chaos Hazards</div>
+          <div class="audit-v">Sustained -15% downhill grade (speed creep trap), pedestrians on narrow left footpath</div>
+        </div>
+        <div class="audit-box audit-delta" style="grid-column: 1 / -1;">
+          <div class="audit-k">🛠️ Custom Authoring Required Over Raw HK Gov 3D Mesh</div>
+          <div class="audit-v">Replace photogrammetry tree overhang blobs with clean stylized hillside canopy &amp; razor-sharp painted lane arrows</div>
+        </div>
+      </div>
+    </article>
+    
+    <article class="spot-card" id="spot-03">
+      <div class="spot-header">
+        <div class="spot-title-wrap">
+          <span class="spot-num">SPOT 03</span>
+          <div>
+            <h3>Hawthorn Rd Lower Dead-Car Gauntlet</h3>
+            <div class="spot-zh">荷塘道下段死車區 · <span class="mono">HAWTHORN ROAD (荷塘道)</span></div>
+          </div>
+        </div>
+        <div class="spot-badges">
+          <span class="pill pill-cat">d = 100 m</span>
+          <span class="pill pill-p0">↘ -13.4% grade</span>
+          <span class="pill pill-good">42.2 mPD</span>
+          <span class="pill pill-p2">HDG 24°</span>
+          
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <figure class="compare-pane">
+          <div class="pane-label pane-video">
+            <span>🎥 REAL DRIVING-TEST DASHCAM</span>
+            <span class="mono">0n_-g1r-Oyo @ 00:30</span>
+          </div>
+          <img src="assets/video/spot_03.jpg" alt="Real dashcam frame Spot 03: Hawthorn Rd Lower Dead-Car Gauntlet" loading="lazy" class="zoomable" />
+          <figcaption>Source: <code>@gopassdrivingcentre</code> (1080p HD forward windshield POV, UI-free frame <code>spot_04.jpg</code>)</figcaption>
+        </figure>
+
+        <figure class="compare-pane">
+          <div class="pane-label pane-gov3d">
+            <span>🏛️ HK GOV 3D MATCH (PLAND 6cm MESH)</span>
+            <span class="mono">22.26604°N, 114.18767°E</span>
+          </div>
+          <img src="assets/gov3d/spot_03.jpg" alt="HK Gov 3D render Spot 03: Hawthorn Rd Lower Dead-Car Gauntlet" loading="lazy" class="zoomable" />
+          <figcaption>HK1980 Grid: <code>E 837381.0, N 814135.6</code> · Camera: <code>42.2m + 1.6m eye</code> · Heading <code>24.5°</code> · Pitch <code>-6°</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="audit-grid">
+        <div class="audit-box">
+          <div class="audit-k">Exam Maneuver</div>
+          <div class="audit-v">Overtake double-parked vehicles on left approaching Sing Woo Rd Give Way</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible HK Road Markings</div>
+          <div class="audit-v">Subtle dashed centerline, Give Way double-dashed lines ahead</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible Signs &amp; Street Furniture</div>
+          <div class="audit-v">Green HK parking meter left, Give Way inverted triangle ahead</div>
+        </div>
+        <div class="audit-box audit-trap">
+          <div class="audit-k">⚠️ Exam Traps &amp; HK Chaos Hazards</div>
+          <div class="audit-v">Classic 死車 gauntlet (white sedan HZ 1290 + black MPV blocking left lane) requiring Mirror → Signal → Blind-Spot pull-out &amp; return</div>
+        </div>
+        <div class="audit-box audit-delta" style="grid-column: 1 / -1;">
+          <div class="audit-k">🛠️ Custom Authoring Required Over Raw HK Gov 3D Mesh</div>
+          <div class="audit-v">Spawn dynamic 死車 (Hazard Director) with exact 1.0m door-zone OBB sensor &amp; oncoming-yield trigger</div>
+        </div>
+      </div>
+    </article>
+    
+    <article class="spot-card" id="spot-04">
+      <div class="spot-header">
+        <div class="spot-title-wrap">
+          <span class="spot-num">SPOT 04</span>
+          <div>
+            <h3>Turn #1 (Right): Hawthorn Rd Give Way → Sing Woo Rd</h3>
+            <div class="spot-zh">轉彎 #1（右轉）：荷塘道讓路轉出成和道 · <span class="mono">HAWTHORN ROAD (荷塘道 → 成和道)</span></div>
+          </div>
+        </div>
+        <div class="spot-badges">
+          <span class="pill pill-cat">d = 145 m</span>
+          <span class="pill pill-p1">↘ -10.6% grade</span>
+          <span class="pill pill-good">35.7 mPD</span>
+          <span class="pill pill-p2">HDG 24°</span>
+          
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <figure class="compare-pane">
+          <div class="pane-label pane-video">
+            <span>🎥 REAL DRIVING-TEST DASHCAM</span>
+            <span class="mono">0n_-g1r-Oyo @ 00:50</span>
+          </div>
+          <img src="assets/video/spot_04.jpg" alt="Real dashcam frame Spot 04: Turn #1 (Right): Hawthorn Rd Give Way → Sing Woo Rd" loading="lazy" class="zoomable" />
+          <figcaption>Source: <code>@gopassdrivingcentre</code> (1080p HD forward windshield POV, UI-free frame <code>spot_06.jpg</code>)</figcaption>
+        </figure>
+
+        <figure class="compare-pane">
+          <div class="pane-label pane-gov3d">
+            <span>🏛️ HK GOV 3D MATCH (PLAND 6cm MESH)</span>
+            <span class="mono">22.26641°N, 114.18785°E</span>
+          </div>
+          <img src="assets/gov3d/spot_04.jpg" alt="HK Gov 3D render Spot 04: Turn #1 (Right): Hawthorn Rd Give Way → Sing Woo Rd" loading="lazy" class="zoomable" />
+          <figcaption>HK1980 Grid: <code>E 837399.7, N 814176.6</code> · Camera: <code>35.7m + 1.6m eye</code> · Heading <code>24.0°</code> · Pitch <code>-2°</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="audit-grid">
+        <div class="audit-box">
+          <div class="audit-k">Exam Maneuver</div>
+          <div class="audit-v">Hold at Give Way line facing Riverain Valley (御駿居) before right turn uphill</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible HK Road Markings</div>
+          <div class="audit-v">Double-dashed Give Way line, white dashed centerline across Sing Woo Rd</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible Signs &amp; Street Furniture</div>
+          <div class="audit-v">Give Way sign, twin convex traffic mirrors mounted on opposite stone wall</div>
+        </div>
+        <div class="audit-box audit-trap">
+          <div class="audit-k">⚠️ Exam Traps &amp; HK Chaos Hazards</div>
+          <div class="audit-v">Fast uphill motorcycles &amp; downhill traffic on Sing Woo Rd; uphill clutch/throttle launch right after right turn</div>
+        </div>
+        <div class="audit-box audit-delta" style="grid-column: 1 / -1;">
+          <div class="audit-k">🛠️ Custom Authoring Required Over Raw HK Gov 3D Mesh</div>
+          <div class="audit-v">Author crisp Give Way double-dashes, reflective convex wall mirrors &amp; clean stone wall facade for Riverain Valley</div>
+        </div>
+      </div>
+    </article>
+    
+    <article class="spot-card" id="spot-05">
+      <div class="spot-header">
+        <div class="spot-title-wrap">
+          <span class="spot-num">SPOT 05</span>
+          <div>
+            <h3>Sing Woo Rd Uphill → Blue Pool Rd Signal #1</h3>
+            <div class="spot-zh">成和道上斜往藍塘道燈位（#1） · <span class="mono">SING WOO ROAD (成和道)</span></div>
+          </div>
+        </div>
+        <div class="spot-badges">
+          <span class="pill pill-cat">d = 245 m</span>
+          <span class="pill pill-p0">↗ +13.9% grade</span>
+          <span class="pill pill-good">45.5 mPD</span>
+          <span class="pill pill-p2">HDG 148°</span>
+          
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <figure class="compare-pane">
+          <div class="pane-label pane-video">
+            <span>🎥 REAL DRIVING-TEST DASHCAM</span>
+            <span class="mono">0n_-g1r-Oyo @ 01:10</span>
+          </div>
+          <img src="assets/video/spot_05.jpg" alt="Real dashcam frame Spot 05: Sing Woo Rd Uphill → Blue Pool Rd Signal #1" loading="lazy" class="zoomable" />
+          <figcaption>Source: <code>@gopassdrivingcentre</code> (1080p HD forward windshield POV, UI-free frame <code>spot_08.jpg</code>)</figcaption>
+        </figure>
+
+        <figure class="compare-pane">
+          <div class="pane-label pane-gov3d">
+            <span>🏛️ HK GOV 3D MATCH (PLAND 6cm MESH)</span>
+            <span class="mono">22.26618°N, 114.18868°E</span>
+          </div>
+          <img src="assets/gov3d/spot_05.jpg" alt="HK Gov 3D render Spot 05: Sing Woo Rd Uphill → Blue Pool Rd Signal #1" loading="lazy" class="zoomable" />
+          <figcaption>HK1980 Grid: <code>E 837484.8, N 814151.2</code> · Camera: <code>45.5m + 1.6m eye</code> · Heading <code>147.8°</code> · Pitch <code>+4°</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="audit-grid">
+        <div class="audit-box">
+          <div class="audit-k">Exam Maneuver</div>
+          <div class="audit-v">Climb +13.3% grade past Blue Pool Garden &amp; Sing Woo Crescent merge to Traffic Light #1</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible HK Road Markings</div>
+          <div class="audit-v">White dashed centerline, double-dashed merge lines from Sing Woo Crescent left, SLOW paint</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible Signs &amp; Street Furniture</div>
+          <div class="audit-v">Sing Woo Crescent / 成和坊 plate, Give Way, red REDUCE SPEED NOW plate, Traffic Signal #1</div>
+        </div>
+        <div class="audit-box audit-trap">
+          <div class="audit-k">⚠️ Exam Traps &amp; HK Chaos Hazards</div>
+          <div class="audit-v">Steep +13.3% hill-start rollback risk if red light stops car; side-street merge left outside Blue Pool Garden</div>
+        </div>
+        <div class="audit-box audit-delta" style="grid-column: 1 / -1;">
+          <div class="audit-k">🛠️ Custom Authoring Required Over Raw HK Gov 3D Mesh</div>
+          <div class="audit-v">Author synchronized 3-aspect HK traffic signal, glowing red REDUCE SPEED NOW sign, and clean Blue Pool Garden perforated facade</div>
+        </div>
+      </div>
+    </article>
+    
+    <article class="spot-card" id="spot-06">
+      <div class="spot-header">
+        <div class="spot-title-wrap">
+          <span class="spot-num">SPOT 06</span>
+          <div>
+            <h3>Turn #2 (Left): Sing Woo Rd → Blue Pool Rd</h3>
+            <div class="spot-zh">轉彎 #2（左轉）：成和道左轉藍塘道 · <span class="mono">BLUE POOL ROAD (藍塘道)</span></div>
+          </div>
+        </div>
+        <div class="spot-badges">
+          <span class="pill pill-cat">d = 285 m</span>
+          <span class="pill pill-p2">↗ +2.0% grade</span>
+          <span class="pill pill-good">49.0 mPD</span>
+          <span class="pill pill-p2">HDG 27°</span>
+          
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <figure class="compare-pane">
+          <div class="pane-label pane-video">
+            <span>🎥 REAL DRIVING-TEST DASHCAM</span>
+            <span class="mono">0n_-g1r-Oyo @ 01:20</span>
+          </div>
+          <img src="assets/video/spot_06.jpg" alt="Real dashcam frame Spot 06: Turn #2 (Left): Sing Woo Rd → Blue Pool Rd" loading="lazy" class="zoomable" />
+          <figcaption>Source: <code>@gopassdrivingcentre</code> (1080p HD forward windshield POV, UI-free frame <code>spot_09.jpg</code>)</figcaption>
+        </figure>
+
+        <figure class="compare-pane">
+          <div class="pane-label pane-gov3d">
+            <span>🏛️ HK GOV 3D MATCH (PLAND 6cm MESH)</span>
+            <span class="mono">22.26596°N, 114.18882°E</span>
+          </div>
+          <img src="assets/gov3d/spot_06.jpg" alt="HK Gov 3D render Spot 06: Turn #2 (Left): Sing Woo Rd → Blue Pool Rd" loading="lazy" class="zoomable" />
+          <figcaption>HK1980 Grid: <code>E 837499.0, N 814126.5</code> · Camera: <code>49.0m + 1.6m eye</code> · Heading <code>27.4°</code> · Pitch <code>-1°</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="audit-grid">
+        <div class="audit-box">
+          <div class="audit-k">Exam Maneuver</div>
+          <div class="audit-v">Sweep left past SJ International School of Ballet into Blue Pool Rd descent</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible HK Road Markings</div>
+          <div class="audit-v">Yellow Box Junction on right, double yellow kerb lines, black/white painted kerbs</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible Signs &amp; Street Furniture</div>
+          <div class="audit-v">No Left Turn for vehicles &gt;7m, Blue Pool Rd street plate, pedestrian railings</div>
+        </div>
+        <div class="audit-box audit-trap">
+          <div class="audit-k">⚠️ Exam Traps &amp; HK Chaos Hazards</div>
+          <div class="audit-v">Yellow Box instant-fail trap if traffic queues ahead; red taxis cutting across junction</div>
+        </div>
+        <div class="audit-box audit-delta" style="grid-column: 1 / -1;">
+          <div class="audit-k">🛠️ Custom Authoring Required Over Raw HK Gov 3D Mesh</div>
+          <div class="audit-v">Author high-contrast Yellow Box OBB footprint, crisp pedestrian railings &amp; SJ Ballet podium facade</div>
+        </div>
+      </div>
+    </article>
+    
+    <article class="spot-card" id="spot-07">
+      <div class="spot-header">
+        <div class="spot-title-wrap">
+          <span class="spot-num">SPOT 07</span>
+          <div>
+            <h3>Blue Pool Rd Mid-Slope Townhouse Descent</h3>
+            <div class="spot-zh">藍塘道中段斜路（23–39號豪宅段） · <span class="mono">BLUE POOL ROAD (藍塘道)</span></div>
+          </div>
+        </div>
+        <div class="spot-badges">
+          <span class="pill pill-cat">d = 565 m</span>
+          <span class="pill pill-p1">↘ -8.7% grade</span>
+          <span class="pill pill-good">41.6 mPD</span>
+          <span class="pill pill-p2">HDG 335°</span>
+          
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <figure class="compare-pane">
+          <div class="pane-label pane-video">
+            <span>🎥 REAL DRIVING-TEST DASHCAM</span>
+            <span class="mono">0n_-g1r-Oyo @ 01:50</span>
+          </div>
+          <img src="assets/video/spot_07.jpg" alt="Real dashcam frame Spot 07: Blue Pool Rd Mid-Slope Townhouse Descent" loading="lazy" class="zoomable" />
+          <figcaption>Source: <code>@gopassdrivingcentre</code> (1080p HD forward windshield POV, UI-free frame <code>spot_12.jpg</code>)</figcaption>
+        </figure>
+
+        <figure class="compare-pane">
+          <div class="pane-label pane-gov3d">
+            <span>🏛️ HK GOV 3D MATCH (PLAND 6cm MESH)</span>
+            <span class="mono">22.26809°N, 114.18768°E</span>
+          </div>
+          <img src="assets/gov3d/spot_07.jpg" alt="HK Gov 3D render Spot 07: Blue Pool Rd Mid-Slope Townhouse Descent" loading="lazy" class="zoomable" />
+          <figcaption>HK1980 Grid: <code>E 837381.4, N 814362.6</code> · Camera: <code>41.6m + 1.6m eye</code> · Heading <code>335.1°</code> · Pitch <code>-4°</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="audit-grid">
+        <div class="audit-box">
+          <div class="audit-k">Exam Maneuver</div>
+          <div class="audit-v">Descend sustained -10.5% grade past glass townhouses &amp; stone retaining wall</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible HK Road Markings</div>
+          <div class="audit-v">White dashed centerline, subtle kerb edge lines</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible Signs &amp; Street Furniture</div>
+          <div class="audit-v">Pedestrian railings left, residential carpark exits right</div>
+        </div>
+        <div class="audit-box audit-trap">
+          <div class="audit-k">⚠️ Exam Traps &amp; HK Chaos Hazards</div>
+          <div class="audit-v">Narrow 2-way hillside squeeze; oncoming red taxis &amp; MPVs; parked vans/lorries along opposite kerb</div>
+        </div>
+        <div class="audit-box audit-delta" style="grid-column: 1 / -1;">
+          <div class="audit-k">🛠️ Custom Authoring Required Over Raw HK Gov 3D Mesh</div>
+          <div class="audit-v">Fit smooth bare-earth road spline (stripping raw 5m DTM +6.6m tree-canopy spike!) + crisp retaining wall &amp; townhouse silhouettes</div>
+        </div>
+      </div>
+    </article>
+    
+    <article class="spot-card" id="spot-08">
+      <div class="spot-header">
+        <div class="spot-title-wrap">
+          <span class="spot-num">SPOT 08</span>
+          <div>
+            <h3>Blue Pool Rd Double White Lines &amp; Refuge Island</h3>
+            <div class="spot-zh">藍塘道下段雙白線及安全島 · <span class="mono">BLUE POOL ROAD (藍塘道)</span></div>
+          </div>
+        </div>
+        <div class="spot-badges">
+          <span class="pill pill-cat">d = 725 m</span>
+          <span class="pill pill-p1">↘ -9.9% grade</span>
+          <span class="pill pill-good">25.8 mPD</span>
+          <span class="pill pill-p2">HDG 318°</span>
+          
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <figure class="compare-pane">
+          <div class="pane-label pane-video">
+            <span>🎥 REAL DRIVING-TEST DASHCAM</span>
+            <span class="mono">0n_-g1r-Oyo @ 02:10</span>
+          </div>
+          <img src="assets/video/spot_08.jpg" alt="Real dashcam frame Spot 08: Blue Pool Rd Double White Lines &amp; Refuge Island" loading="lazy" class="zoomable" />
+          <figcaption>Source: <code>@gopassdrivingcentre</code> (1080p HD forward windshield POV, UI-free frame <code>spot_14.jpg</code>)</figcaption>
+        </figure>
+
+        <figure class="compare-pane">
+          <div class="pane-label pane-gov3d">
+            <span>🏛️ HK GOV 3D MATCH (PLAND 6cm MESH)</span>
+            <span class="mono">22.26921°N, 114.18671°E</span>
+          </div>
+          <img src="assets/gov3d/spot_08.jpg" alt="HK Gov 3D render Spot 08: Blue Pool Rd Double White Lines &amp; Refuge Island" loading="lazy" class="zoomable" />
+          <figcaption>HK1980 Grid: <code>E 837281.2, N 814486.8</code> · Camera: <code>25.8m + 1.6m eye</code> · Heading <code>318.5°</code> · Pitch <code>-5°</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="audit-grid">
+        <div class="audit-box">
+          <div class="audit-k">Exam Maneuver</div>
+          <div class="audit-v">Follow downhill curve through double white lines &amp; central keep-left bollard island</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible HK Road Markings</div>
+          <div class="audit-v">Solid Double White Lines (雙白線), double yellow kerb lines, side-street hatched Give Way left</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible Signs &amp; Street Furniture</div>
+          <div class="audit-v">No Entry red disc on left side-street, blue Keep-Left bollard ahead</div>
+        </div>
+        <div class="audit-box audit-trap">
+          <div class="audit-k">⚠️ Exam Traps &amp; HK Chaos Hazards</div>
+          <div class="audit-v">Strict Double White Line (instant-fail if crossed!); blind side-street exit left; narrow pinch past refuge island</div>
+        </div>
+        <div class="audit-box audit-delta" style="grid-column: 1 / -1;">
+          <div class="audit-k">🛠️ Custom Authoring Required Over Raw HK Gov 3D Mesh</div>
+          <div class="audit-v">Author razor-sharp Double White Line OBB sensor, illuminated HK yellow keep-left bollard &amp; clean green-glass corner building</div>
+        </div>
+      </div>
+    </article>
+    
+    <article class="spot-card" id="spot-09">
+      <div class="spot-header">
+        <div class="spot-title-wrap">
+          <span class="spot-num">SPOT 09</span>
+          <div>
+            <h3>Blue Pool Rd Gantry &amp; Zebra Crossing Zig-Zags</h3>
+            <div class="spot-zh">藍塘道龍門指示牌及斑馬線鋸齒線 · <span class="mono">BLUE POOL ROAD (藍塘道)</span></div>
+          </div>
+        </div>
+        <div class="spot-badges">
+          <span class="pill pill-cat">d = 865 m</span>
+          <span class="pill pill-p2">↘ -6.8% grade</span>
+          <span class="pill pill-good">12.4 mPD</span>
+          <span class="pill pill-p2">HDG 300°</span>
+          
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <figure class="compare-pane">
+          <div class="pane-label pane-video">
+            <span>🎥 REAL DRIVING-TEST DASHCAM</span>
+            <span class="mono">0n_-g1r-Oyo @ 02:30</span>
+          </div>
+          <img src="assets/video/spot_09.jpg" alt="Real dashcam frame Spot 09: Blue Pool Rd Gantry &amp; Zebra Crossing Zig-Zags" loading="lazy" class="zoomable" />
+          <figcaption>Source: <code>@gopassdrivingcentre</code> (1080p HD forward windshield POV, UI-free frame <code>spot_16.jpg</code>)</figcaption>
+        </figure>
+
+        <figure class="compare-pane">
+          <div class="pane-label pane-gov3d">
+            <span>🏛️ HK GOV 3D MATCH (PLAND 6cm MESH)</span>
+            <span class="mono">22.26990°N, 114.18560°E</span>
+          </div>
+          <img src="assets/gov3d/spot_09.jpg" alt="HK Gov 3D render Spot 09: Blue Pool Rd Gantry &amp; Zebra Crossing Zig-Zags" loading="lazy" class="zoomable" />
+          <figcaption>HK1980 Grid: <code>E 837166.8, N 814562.2</code> · Camera: <code>12.4m + 1.6m eye</code> · Heading <code>300.1°</code> · Pitch <code>-3°</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="audit-grid">
+        <div class="audit-box">
+          <div class="audit-k">Exam Maneuver</div>
+          <div class="audit-v">Decelerate across SLOW markings &amp; white zig-zag lines approaching Blue Pool zebra crossing</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible HK Road Markings</div>
+          <div class="audit-v">SLOW road paint, white zebra zig-zag approach markings (no parking/overtaking zone)</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible Signs &amp; Street Furniture</div>
+          <div class="audit-v">Blue directional gantry (Sing Woo Rd 成和道 ← | Wong Nai Chung Rd 黃泥涌道 ←), amber Belisha beacons</div>
+        </div>
+        <div class="audit-box audit-trap">
+          <div class="audit-k">⚠️ Exam Traps &amp; HK Chaos Hazards</div>
+          <div class="audit-v">Tree canopy shadows partially conceal Belisha beacons — early scan essential before committing</div>
+        </div>
+        <div class="audit-box audit-delta" style="grid-column: 1 / -1;">
+          <div class="audit-k">🛠️ Custom Authoring Required Over Raw HK Gov 3D Mesh</div>
+          <div class="audit-v">Author legible bilingual HK blue directional gantry texture, flashing amber Belisha beacons &amp; crisp white zig-zag decals</div>
+        </div>
+      </div>
+    </article>
+    
+    <article class="spot-card" id="spot-10">
+      <div class="spot-header">
+        <div class="spot-title-wrap">
+          <span class="spot-num">SPOT 10</span>
+          <div>
+            <h3>Blue Pool Rd Zebra Crossing Full Stop</h3>
+            <div class="spot-zh">藍塘道斑馬線停車讓行人 · <span class="mono">BLUE POOL ROAD (藍塘道)</span></div>
+          </div>
+        </div>
+        <div class="spot-badges">
+          <span class="pill pill-cat">d = 915 m</span>
+          <span class="pill pill-p2">↘ -4.2% grade</span>
+          <span class="pill pill-good">9.2 mPD</span>
+          <span class="pill pill-p2">HDG 297°</span>
+          
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <figure class="compare-pane">
+          <div class="pane-label pane-video">
+            <span>🎥 REAL DRIVING-TEST DASHCAM</span>
+            <span class="mono">0n_-g1r-Oyo @ 02:50</span>
+          </div>
+          <img src="assets/video/spot_10.jpg" alt="Real dashcam frame Spot 10: Blue Pool Rd Zebra Crossing Full Stop" loading="lazy" class="zoomable" />
+          <figcaption>Source: <code>@gopassdrivingcentre</code> (1080p HD forward windshield POV, UI-free frame <code>spot_18.jpg</code>)</figcaption>
+        </figure>
+
+        <figure class="compare-pane">
+          <div class="pane-label pane-gov3d">
+            <span>🏛️ HK GOV 3D MATCH (PLAND 6cm MESH)</span>
+            <span class="mono">22.27013°N, 114.18518°E</span>
+          </div>
+          <img src="assets/gov3d/spot_10.jpg" alt="HK Gov 3D render Spot 10: Blue Pool Rd Zebra Crossing Full Stop" loading="lazy" class="zoomable" />
+          <figcaption>HK1980 Grid: <code>E 837123.8, N 814587.6</code> · Camera: <code>9.2m + 1.6m eye</code> · Heading <code>297.4°</code> · Pitch <code>-2°</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="audit-grid">
+        <div class="audit-box">
+          <div class="audit-k">Exam Maneuver</div>
+          <div class="audit-v">Come to complete stop before zebra stripes yielding to crossing pedestrian</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible HK Road Markings</div>
+          <div class="audit-v">High-contrast white zebra crossing stripes, zig-zag lines, Give Way dashes ahead</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible Signs &amp; Street Furniture</div>
+          <div class="audit-v">T-junction warning right, Give Way triangle, mandatory Turn Left blue arrow ahead</div>
+        </div>
+        <div class="audit-box audit-trap">
+          <div class="audit-k">⚠️ Exam Traps &amp; HK Chaos Hazards</div>
+          <div class="audit-v">#1 exam instant-fail spot: failing to stop completely &amp; wait until pedestrian clears zebra; Citybus double-deckers passing ahead</div>
+        </div>
+        <div class="audit-box audit-delta" style="grid-column: 1 / -1;">
+          <div class="audit-k">🛠️ Custom Authoring Required Over Raw HK Gov 3D Mesh</div>
+          <div class="audit-v">Author pedestrian zebra crossing AI agent + analytic zebra-occupancy OBB evaluator + crisp Citybus corridor ahead</div>
+        </div>
+      </div>
+    </article>
+    
+    <article class="spot-card" id="spot-11">
+      <div class="spot-header">
+        <div class="spot-title-wrap">
+          <span class="spot-num">SPOT 11</span>
+          <div>
+            <h3>Turn #3–#4 (Left): Wong Nai Chung Rd → Sing Woo Rd</h3>
+            <div class="spot-zh">轉彎 #3–#4（左轉）：黃泥涌道再左轉成和道 · <span class="mono">BLUE POOL ROAD (藍塘道 → 黃泥涌道 → 成和道)</span></div>
+          </div>
+        </div>
+        <div class="spot-badges">
+          <span class="pill pill-cat">d = 945 m</span>
+          <span class="pill pill-p2">↘ -1.2% grade</span>
+          <span class="pill pill-good">8.7 mPD</span>
+          <span class="pill pill-p2">HDG 295°</span>
+          
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <figure class="compare-pane">
+          <div class="pane-label pane-video">
+            <span>🎥 REAL DRIVING-TEST DASHCAM</span>
+            <span class="mono">0n_-g1r-Oyo @ 03:00</span>
+          </div>
+          <img src="assets/video/spot_11.jpg" alt="Real dashcam frame Spot 11: Turn #3–#4 (Left): Wong Nai Chung Rd → Sing Woo Rd" loading="lazy" class="zoomable" />
+          <figcaption>Source: <code>@gopassdrivingcentre</code> (1080p HD forward windshield POV, UI-free frame <code>spot_19.jpg</code>)</figcaption>
+        </figure>
+
+        <figure class="compare-pane">
+          <div class="pane-label pane-gov3d">
+            <span>🏛️ HK GOV 3D MATCH (PLAND 6cm MESH)</span>
+            <span class="mono">22.27025°N, 114.18492°E</span>
+          </div>
+          <img src="assets/gov3d/spot_11.jpg" alt="HK Gov 3D render Spot 11: Turn #3–#4 (Left): Wong Nai Chung Rd → Sing Woo Rd" loading="lazy" class="zoomable" />
+          <figcaption>HK1980 Grid: <code>E 837097.2, N 814601.5</code> · Camera: <code>8.7m + 1.6m eye</code> · Heading <code>295.0°</code> · Pitch <code>-1°</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="audit-grid">
+        <div class="audit-box">
+          <div class="audit-k">Exam Maneuver</div>
+          <div class="audit-v">Yield at Give Way island facing Racecourse, turn left onto Wong Nai Chung Rd then immediate left into Sing Woo Rd</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible HK Road Markings</div>
+          <div class="audit-v">Painted white left-turn arrow, SLOW / 慢駛 paint, Give Way dashes, multi-lane merge</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible Signs &amp; Street Furniture</div>
+          <div class="audit-v">Give Way inverted triangle, Turn Left Only blue circular arrow</div>
+        </div>
+        <div class="audit-box audit-trap">
+          <div class="audit-k">⚠️ Exam Traps &amp; HK Chaos Hazards</div>
+          <div class="audit-v">Heavy multi-lane flow (Citybus 117, trams nearby, merging Teslas/taxis); strict lane discipline swinging directly into Sing Woo Rd</div>
+        </div>
+        <div class="audit-box audit-delta" style="grid-column: 1 / -1;">
+          <div class="audit-k">🛠️ Custom Authoring Required Over Raw HK Gov 3D Mesh</div>
+          <div class="audit-v">Strip raw 5m DTM +9.5m footbridge artifact to true 8.7 mPD flat junction; author crisp multi-lane arrows &amp; racecourse fence</div>
+        </div>
+      </div>
+    </article>
+    
+    <article class="spot-card" id="spot-12">
+      <div class="spot-header">
+        <div class="spot-title-wrap">
+          <span class="spot-num">SPOT 12</span>
+          <div>
+            <h3>Sing Woo Rd Lower Hospital Traffic Signal #2</h3>
+            <div class="spot-zh">成和道下段醫院路口燈位（#2） · <span class="mono">SING WOO ROAD (成和道)</span></div>
+          </div>
+        </div>
+        <div class="spot-badges">
+          <span class="pill pill-cat">d = 1135 m</span>
+          <span class="pill pill-p2">↗ +2.5% grade</span>
+          <span class="pill pill-good">9.9 mPD</span>
+          <span class="pill pill-p2">HDG 126°</span>
+          
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <figure class="compare-pane">
+          <div class="pane-label pane-video">
+            <span>🎥 REAL DRIVING-TEST DASHCAM</span>
+            <span class="mono">0n_-g1r-Oyo @ 03:22</span>
+          </div>
+          <img src="assets/video/spot_12.jpg" alt="Real dashcam frame Spot 12: Sing Woo Rd Lower Hospital Traffic Signal #2" loading="lazy" class="zoomable" />
+          <figcaption>Source: <code>@gopassdrivingcentre</code> (1080p HD forward windshield POV, UI-free frame <code>spot_24.jpg</code>)</figcaption>
+        </figure>
+
+        <figure class="compare-pane">
+          <div class="pane-label pane-gov3d">
+            <span>🏛️ HK GOV 3D MATCH (PLAND 6cm MESH)</span>
+            <span class="mono">22.26932°N, 114.18555°E</span>
+          </div>
+          <img src="assets/gov3d/spot_12.jpg" alt="HK Gov 3D render Spot 12: Sing Woo Rd Lower Hospital Traffic Signal #2" loading="lazy" class="zoomable" />
+          <figcaption>HK1980 Grid: <code>E 837162.3, N 814498.1</code> · Camera: <code>9.9m + 1.6m eye</code> · Heading <code>126.5°</code> · Pitch <code>+1°</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="audit-grid">
+        <div class="audit-box">
+          <div class="audit-k">Exam Maneuver</div>
+          <div class="audit-v">Proceed on green through Hospital / Village Rd signalized junction</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible HK Road Markings</div>
+          <div class="audit-v">White stop line, yellow pedestrian crossing stripes, Yellow Box junction</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible Signs &amp; Street Furniture</div>
+          <div class="audit-v">Blue Hospital 醫院 → sign, green straight + right-filter traffic lights, 8–10/5–7 clearway sign, yellow bollard 43865</div>
+        </div>
+        <div class="audit-box audit-trap">
+          <div class="audit-k">⚠️ Exam Traps &amp; HK Chaos Hazards</div>
+          <div class="audit-v">Two-lane queue at red signal; Yellow Box entry check; clearway/lane-keeping beside Centaline &amp; CCB</div>
+        </div>
+        <div class="audit-box audit-delta" style="grid-column: 1 / -1;">
+          <div class="audit-k">🛠️ Custom Authoring Required Over Raw HK Gov 3D Mesh</div>
+          <div class="audit-v">Author synchronized HK vehicle + pedestrian signals, Hospital blue sign, clearway time-plate &amp; clean commercial ground-floor shopfronts</div>
+        </div>
+      </div>
+    </article>
+    
+    <article class="spot-card" id="spot-13">
+      <div class="spot-header">
+        <div class="spot-title-wrap">
+          <span class="spot-num">SPOT 13</span>
+          <div>
+            <h3>Sing Woo Rd Town Centre Yellow Box &amp; Refuge Island</h3>
+            <div class="spot-zh">成和道市中心黃格及行人安全島 · <span class="mono">SING WOO ROAD (成和道)</span></div>
+          </div>
+        </div>
+        <div class="spot-badges">
+          <span class="pill pill-cat">d = 1320 m</span>
+          <span class="pill pill-p2">↗ +5.2% grade</span>
+          <span class="pill pill-good">17.0 mPD</span>
+          <span class="pill pill-p2">HDG 150°</span>
+          
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <figure class="compare-pane">
+          <div class="pane-label pane-video">
+            <span>🎥 REAL DRIVING-TEST DASHCAM</span>
+            <span class="mono">0n_-g1r-Oyo @ 04:20</span>
+          </div>
+          <img src="assets/video/spot_13.jpg" alt="Real dashcam frame Spot 13: Sing Woo Rd Town Centre Yellow Box &amp; Refuge Island" loading="lazy" class="zoomable" />
+          <figcaption>Source: <code>@gopassdrivingcentre</code> (1080p HD forward windshield POV, UI-free frame <code>spot_26.jpg</code>)</figcaption>
+        </figure>
+
+        <figure class="compare-pane">
+          <div class="pane-label pane-gov3d">
+            <span>🏛️ HK GOV 3D MATCH (PLAND 6cm MESH)</span>
+            <span class="mono">22.26805°N, 114.18668°E</span>
+          </div>
+          <img src="assets/gov3d/spot_13.jpg" alt="HK Gov 3D render Spot 13: Sing Woo Rd Town Centre Yellow Box &amp; Refuge Island" loading="lazy" class="zoomable" />
+          <figcaption>HK1980 Grid: <code>E 837279.2, N 814358.2</code> · Camera: <code>17.0m + 1.6m eye</code> · Heading <code>149.5°</code> · Pitch <code>+2°</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="audit-grid">
+        <div class="audit-box">
+          <div class="audit-k">Exam Maneuver</div>
+          <div class="audit-v">Navigate busy commercial strip between Pacific Coffee &amp; Hang Seng Bank</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible HK Road Markings</div>
+          <div class="audit-v">Large Yellow Box right, SLOW / 慢駛 left, double yellow corner lines, white dashed centerline</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible Signs &amp; Street Furniture</div>
+          <div class="audit-v">Yellow keep-left bollard island, One-Way / No-Left side-street signs, bus stop flags right</div>
+        </div>
+        <div class="audit-box audit-trap">
+          <div class="audit-k">⚠️ Exam Traps &amp; HK Chaos Hazards</div>
+          <div class="audit-v">Pedestrians jaywalking across mid-block refuge island, crowded bus stop on right, Yellow Box jam trap</div>
+        </div>
+        <div class="audit-box audit-delta" style="grid-column: 1 / -1;">
+          <div class="audit-k">🛠️ Custom Authoring Required Over Raw HK Gov 3D Mesh</div>
+          <div class="audit-v">Author Yellow Box OBB trap, mid-block pedestrian jaywalk spawner (TTC-fair) &amp; clean Hang Seng / Pacific Coffee commercial bays</div>
+        </div>
+      </div>
+    </article>
+    
+    <article class="spot-card" id="spot-14">
+      <div class="spot-header">
+        <div class="spot-title-wrap">
+          <span class="spot-num">SPOT 14</span>
+          <div>
+            <h3>Sing Woo Rd Happy Valley Police Station Climb</h3>
+            <div class="spot-zh">成和道跑馬地警署上斜段 · <span class="mono">SING WOO ROAD (成和道)</span></div>
+          </div>
+        </div>
+        <div class="spot-badges">
+          <span class="pill pill-cat">d = 1455 m</span>
+          <span class="pill pill-p1">↗ +8.3% grade</span>
+          <span class="pill pill-good">25.4 mPD</span>
+          <span class="pill pill-p2">HDG 140°</span>
+          
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <figure class="compare-pane">
+          <div class="pane-label pane-video">
+            <span>🎥 REAL DRIVING-TEST DASHCAM</span>
+            <span class="mono">0n_-g1r-Oyo @ 04:40</span>
+          </div>
+          <img src="assets/video/spot_14.jpg" alt="Real dashcam frame Spot 14: Sing Woo Rd Happy Valley Police Station Climb" loading="lazy" class="zoomable" />
+          <figcaption>Source: <code>@gopassdrivingcentre</code> (1080p HD forward windshield POV, UI-free frame <code>spot_28.jpg</code>)</figcaption>
+        </figure>
+
+        <figure class="compare-pane">
+          <div class="pane-label pane-gov3d">
+            <span>🏛️ HK GOV 3D MATCH (PLAND 6cm MESH)</span>
+            <span class="mono">22.26700°N, 114.18735°E</span>
+          </div>
+          <img src="assets/gov3d/spot_14.jpg" alt="HK Gov 3D render Spot 14: Sing Woo Rd Happy Valley Police Station Climb" loading="lazy" class="zoomable" />
+          <figcaption>HK1980 Grid: <code>E 837347.9, N 814241.9</code> · Camera: <code>25.4m + 1.6m eye</code> · Heading <code>140.4°</code> · Pitch <code>+4°</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="audit-grid">
+        <div class="audit-box">
+          <div class="audit-k">Exam Maneuver</div>
+          <div class="audit-v">Climb steep +13.4% slope past Happy Valley Police Station &amp; Pizza Hut behind green minibus</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible HK Road Markings</div>
+          <div class="audit-v">White dashed centerline, 巴士站/小巴站 road text right, side-street Give Way dashes left</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible Signs &amp; Street Furniture</div>
+          <div class="audit-v">Blue P parking sign + No Entry left, yellow keep-left bollard island</div>
+        </div>
+        <div class="audit-box audit-trap">
+          <div class="audit-k">⚠️ Exam Traps &amp; HK Chaos Hazards</div>
+          <div class="audit-v">Cars nosing out of side-street beside red fire hydrant, scooter parked left kerb, sustained steep hill climb behind braking minibus</div>
+        </div>
+        <div class="audit-box audit-delta" style="grid-column: 1 / -1;">
+          <div class="audit-k">🛠️ Custom Authoring Required Over Raw HK Gov 3D Mesh</div>
+          <div class="audit-v">Author distinct Happy Valley Police Station cylindrical dark-ribbed facade, side-alley nose-out hazard &amp; steep +13.4% climb traction</div>
+        </div>
+      </div>
+    </article>
+    
+    <article class="spot-card" id="spot-15">
+      <div class="spot-header">
+        <div class="spot-title-wrap">
+          <span class="spot-num">SPOT 15</span>
+          <div>
+            <h3>Turn #5 (Right): Holly Rd Steep Narrow Crest</h3>
+            <div class="spot-zh">轉彎 #5（右轉）：冬青道急斜窄路（避開禁學牌及小巴站） · <span class="mono">HOLLY ROAD (冬青道)</span></div>
+          </div>
+        </div>
+        <div class="spot-badges">
+          <span class="pill pill-cat">d = 1715 m</span>
+          <span class="pill pill-p2">↘ -2.2% grade</span>
+          <span class="pill pill-good">50.9 mPD</span>
+          <span class="pill pill-p2">HDG 269°</span>
+          
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <figure class="compare-pane">
+          <div class="pane-label pane-video">
+            <span>🎥 REAL DRIVING-TEST DASHCAM</span>
+            <span class="mono">0n_-g1r-Oyo @ 05:40</span>
+          </div>
+          <img src="assets/video/spot_15.jpg" alt="Real dashcam frame Spot 15: Turn #5 (Right): Holly Rd Steep Narrow Crest" loading="lazy" class="zoomable" />
+          <figcaption>Source: <code>@gopassdrivingcentre</code> (1080p HD forward windshield POV, UI-free frame <code>spot_35.jpg</code>)</figcaption>
+        </figure>
+
+        <figure class="compare-pane">
+          <div class="pane-label pane-gov3d">
+            <span>🏛️ HK GOV 3D MATCH (PLAND 6cm MESH)</span>
+            <span class="mono">22.26591°N, 114.18820°E</span>
+          </div>
+          <img src="assets/gov3d/spot_15.jpg" alt="HK Gov 3D render Spot 15: Turn #5 (Right): Holly Rd Steep Narrow Crest" loading="lazy" class="zoomable" />
+          <figcaption>HK1980 Grid: <code>E 837435.8, N 814120.4</code> · Camera: <code>50.9m + 1.6m eye</code> · Heading <code>269.1°</code> · Pitch <code>-2°</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="audit-grid">
+        <div class="audit-box">
+          <div class="audit-k">Exam Maneuver</div>
+          <div class="audit-v">Turn right off Sing Woo/Blue Pool (avoiding 學 Learners Prohibited sign &amp; minibus bay) and crest narrow Holly Rd</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible HK Road Markings</div>
+          <div class="audit-v">Yellow hatched no-parking box left, solid edge line left</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible Signs &amp; Street Furniture</div>
+          <div class="audit-v">Blue P parking sign left, (at mouth: 學 Learners Prohibited circle + Holly Rd plate + green minibus bay)</div>
+        </div>
+        <div class="audit-box audit-trap">
+          <div class="audit-k">⚠️ Exam Traps &amp; HK Chaos Hazards</div>
+          <div class="audit-v">Notorious narrow squeeze: red traffic cones + parked SUV left AND protruding black Tesla Model X right on blind crest (-12.7% drop ahead)</div>
+        </div>
+        <div class="audit-box audit-delta" style="grid-column: 1 / -1;">
+          <div class="audit-k">🛠️ Custom Authoring Required Over Raw HK Gov 3D Mesh</div>
+          <div class="audit-v">Author mandatory 學 Learners Prohibited sign at Blue Pool mouth, green minibus bay exclusion zone, cones &amp; exact tight clearance width</div>
+        </div>
+      </div>
+    </article>
+    
+    <article class="spot-card" id="spot-16">
+      <div class="spot-header">
+        <div class="spot-title-wrap">
+          <span class="spot-num">SPOT 16</span>
+          <div>
+            <h3>Turn #6 (Left): Holly Rd Give Way → Hawthorn Rd</h3>
+            <div class="spot-zh">轉彎 #6（左轉）：冬青道讓路左轉返荷塘道 · <span class="mono">HOLLY ROAD (冬青道 → 荷塘道)</span></div>
+          </div>
+        </div>
+        <div class="spot-badges">
+          <span class="pill pill-cat">d = 1765 m</span>
+          <span class="pill pill-p1">↘ -10.8% grade</span>
+          <span class="pill pill-good">45.4 mPD</span>
+          <span class="pill pill-p2">HDG 269°</span>
+          
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <figure class="compare-pane">
+          <div class="pane-label pane-video">
+            <span>🎥 REAL DRIVING-TEST DASHCAM</span>
+            <span class="mono">0n_-g1r-Oyo @ 05:50</span>
+          </div>
+          <img src="assets/video/spot_16.jpg" alt="Real dashcam frame Spot 16: Turn #6 (Left): Holly Rd Give Way → Hawthorn Rd" loading="lazy" class="zoomable" />
+          <figcaption>Source: <code>@gopassdrivingcentre</code> (1080p HD forward windshield POV, UI-free frame <code>spot_36.jpg</code>)</figcaption>
+        </figure>
+
+        <figure class="compare-pane">
+          <div class="pane-label pane-gov3d">
+            <span>🏛️ HK GOV 3D MATCH (PLAND 6cm MESH)</span>
+            <span class="mono">22.26590°N, 114.18772°E</span>
+          </div>
+          <img src="assets/gov3d/spot_16.jpg" alt="HK Gov 3D render Spot 16: Turn #6 (Left): Holly Rd Give Way → Hawthorn Rd" loading="lazy" class="zoomable" />
+          <figcaption>HK1980 Grid: <code>E 837385.7, N 814119.6</code> · Camera: <code>45.4m + 1.6m eye</code> · Heading <code>269.0°</code> · Pitch <code>-2°</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="audit-grid">
+        <div class="audit-box">
+          <div class="audit-k">Exam Maneuver</div>
+          <div class="audit-v">Stop/yield at Holly Rd Give Way triangle facing Waiga Mansion (維基樓) before turning left uphill</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible HK Road Markings</div>
+          <div class="audit-v">Painted white Give Way triangle + double-dashed Give Way line, double yellow corner lines</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible Signs &amp; Street Furniture</div>
+          <div class="audit-v">Give Way inverted triangle left, Two-Way Traffic sign across Hawthorn Rd, red fire hydrant</div>
+        </div>
+        <div class="audit-box audit-trap">
+          <div class="audit-k">⚠️ Exam Traps &amp; HK Chaos Hazards</div>
+          <div class="audit-v">Blind corner to right (traffic descending steep Hawthorn Rd!); tight left turn radius onto uphill slope</div>
+        </div>
+        <div class="audit-box audit-delta" style="grid-column: 1 / -1;">
+          <div class="audit-k">🛠️ Custom Authoring Required Over Raw HK Gov 3D Mesh</div>
+          <div class="audit-v">Author razor-sharp Give Way triangle &amp; double dashes, Waiga Mansion distinctive white perforated-brick wall &amp; red HK hydrant</div>
+        </div>
+      </div>
+    </article>
+    
+    <article class="spot-card" id="spot-17">
+      <div class="spot-header">
+        <div class="spot-title-wrap">
+          <span class="spot-num">SPOT 17</span>
+          <div>
+            <h3>Finish: Hawthorn Rd 30 km/h Uphill Return to 15 Hawthorn Rd</h3>
+            <div class="spot-zh">終點：荷塘道上斜30公里彎位返回考試中心 · <span class="mono">HAWTHORN ROAD (荷塘道)</span></div>
+          </div>
+        </div>
+        <div class="spot-badges">
+          <span class="pill pill-cat">d = 1845 m</span>
+          <span class="pill pill-p1">↗ +10.7% grade</span>
+          <span class="pill pill-good">48.3 mPD</span>
+          <span class="pill pill-p2">HDG 197°</span>
+          
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <figure class="compare-pane">
+          <div class="pane-label pane-video">
+            <span>🎥 REAL DRIVING-TEST DASHCAM</span>
+            <span class="mono">0n_-g1r-Oyo @ 06:08</span>
+          </div>
+          <img src="assets/video/spot_17.jpg" alt="Real dashcam frame Spot 17: Finish: Hawthorn Rd 30 km/h Uphill Return to 15 Hawthorn Rd" loading="lazy" class="zoomable" />
+          <figcaption>Source: <code>@gopassdrivingcentre</code> (1080p HD forward windshield POV, UI-free frame <code>spot_38.jpg</code>)</figcaption>
+        </figure>
+
+        <figure class="compare-pane">
+          <div class="pane-label pane-gov3d">
+            <span>🏛️ HK GOV 3D MATCH (PLAND 6cm MESH)</span>
+            <span class="mono">22.26534°N, 114.18733°E</span>
+          </div>
+          <img src="assets/gov3d/spot_17.jpg" alt="HK Gov 3D render Spot 17: Finish: Hawthorn Rd 30 km/h Uphill Return to 15 Hawthorn Rd" loading="lazy" class="zoomable" />
+          <figcaption>HK1980 Grid: <code>E 837345.8, N 814057.3</code> · Camera: <code>48.3m + 1.6m eye</code> · Heading <code>197.3°</code> · Pitch <code>+3°</code></figcaption>
+        </figure>
+      </div>
+
+      <div class="audit-grid">
+        <div class="audit-box">
+          <div class="audit-k">Exam Maneuver</div>
+          <div class="audit-v">Climb +10.0% grade rounding final 30 km/h left hairpin back into Happy Valley Driving Test Centre</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible HK Road Markings</div>
+          <div class="audit-v">White dashed centerline, curved left lane arrow</div>
+        </div>
+        <div class="audit-box">
+          <div class="audit-k">Visible Signs &amp; Street Furniture</div>
+          <div class="audit-v">Twin 30 km/h speed limit roundels straight ahead, Test Centre chain-link fence left</div>
+        </div>
+        <div class="audit-box audit-trap">
+          <div class="audit-k">⚠️ Exam Traps &amp; HK Chaos Hazards</div>
+          <div class="audit-v">Steep +10% uphill finish + blind hairpin right at gate — stay disciplined until full stop &amp; handbrake inside bay</div>
+        </div>
+        <div class="audit-box audit-delta" style="grid-column: 1 / -1;">
+          <div class="audit-k">🛠️ Custom Authoring Required Over Raw HK Gov 3D Mesh</div>
+          <div class="audit-v">Author twin 30 km/h signs, cantilevered building truss overhead, concrete retaining wall &amp; Test Centre finish gate/bay</div>
+        </div>
+      </div>
+    </article>
+    
+    </div>
+  </section>
+
+  <!-- SECTION 5: CONCRETE RECREATION PLAN FOR BLUE POOL ROAD VERTICAL SLICE -->
+  <section id="recreation-plan">
+    <div class="section-head">
+      <div>
+        <div class="section-num">Section 05 · Concrete Technical Recreation Plan</div>
+        <h2>Blue Pool Road Vertical-Slice Architecture (Gate Before Full M1)</h2>
+        <p class="section-desc">Proven offline pipeline, official HK Gov data &amp; licensing manifest, 60 FPS mobile+desktop budgets alongside our existing 2021 Audi Q3 RHD cockpit + 3 live mirrors, and scoped ticket plan.</p>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:20px;">
+      <h3 style="margin:0 0 12px;font-size:17px;">5.1 Official HK Government Data Sources &amp; Compliance Manifest</h3>
+      <div class="table-wrap" style="box-shadow:none;">
+        <table>
+          <thead>
+            <tr>
+              <th>Dataset &amp; Agency</th>
+              <th>Exact Happy Valley Tiles / Endpoints Verified</th>
+              <th>Resolution &amp; Role in M1</th>
+              <th>License &amp; Attribution</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>3D Photo-realistic Models</strong><br/><span style="color:var(--text-muted)">HK Planning Dept (PLAND)</span></td>
+              <td><code>tile_30_21</code>, <code>30_22</code>, <code>31_20</code>, <code>31_21</code>, <code>31_22</code>, <code>32_20</code>, <code>32_21</code>, <code>32_22</code>, <code>33_20</code><br/><span class="mono" style="font-size:11.5px;color:var(--text-muted)">pdmap.pland.gov.hk/PLANDWEB/public/3d_photo_realistic_models/OBJ/</span></td>
+              <td><strong>6.15 cm GSD</strong> textured OBJ (~65–87 MB/tile, HK1980 Grid). Proven offline conversion via C++ <code>obj2glb</code>. Used for metric validation &amp; decimated skyline backdrop.</td>
+              <td>Free commercial &amp; non-commercial re-use via DATA.GOV.HK. Mandatory attribution to HK Planning Department.</td>
+            </tr>
+            <tr>
+              <td><strong>3D Visualisation Map (2026)</strong><br/><span style="color:var(--text-muted)">HK Lands Dept (CSDI / Open3Dhk)</span></td>
+              <td>1:1000 Sheets <code>11-SE-11C</code>, <code>11-SE-16A</code>, <code>11-SW-15D</code>, <code>11-SW-20B</code> (Individualised <code>glTF</code> &amp; Tile-based <code>OBJ/Cesium</code> via CSDI FeatureServer <code>landsd_rcd_1671676915450_88604</code>)</td>
+              <td>Individualised clean 3D building solids (updated Jul 2026!) — ideal for clean non-melted architectural massing in production M1 build.</td>
+              <td>Free commercial use via CSDI Portal. Mandatory HK Lands Dept / CSDI attribution; review CSDI indemnity clause pre-launch.</td>
+            </tr>
+            <tr>
+              <td><strong>2020 Airborne LiDAR DTM (0.5m)</strong><br/><span style="color:var(--text-muted)">HK CEDD / GEO (CSDI)</span></td>
+              <td><code>11SE16A</code>, <code>11SE11C</code>, <code>11SW15D</code>, <code>11SW20B</code><br/><span class="mono" style="font-size:11.5px;color:var(--text-muted)">bulkdata.csdi.gov.hk/cedd/lidar/2020dtm/</span></td>
+              <td><strong>0.5 m Float32 Bare-Earth GeoTIFF</strong> (~5.4 MB/tile). Strips all tree canopies &amp; footbridges — eliminates the +6.6m/+9.5m raw 5m DTM spikes!</td>
+              <td>Free open data via CSDI Portal. Attribution to CEDD / GEO HKSARG.</td>
+            </tr>
+            <tr>
+              <td><strong>Road Network v2 (<code>RdNet_IRNP</code>)</strong><br/><span style="color:var(--text-muted)">HK Transport Dept (TD)</span></td>
+              <td><code>CENTERLINE.kmz</code> &amp; <code>BUS_ONLY_LANE.kmz</code><br/><span class="mono" style="font-size:11.5px;color:var(--text-muted)">static.data.gov.hk/td/road-network-v2/</span></td>
+              <td>Authoritative street centerlines, names (EN/TC), &amp; one-way <code>TRAVEL_DIRECTION</code> flags. Zero OSM ODbL share-alike taint!</td>
+              <td>Free open data via DATA.GOV.HK. Attribution to HK Transport Department.</td>
+            </tr>
+            <tr>
+              <td><strong>GeoInfo Map XYZ Tiles</strong><br/><span style="color:var(--text-muted)">HK Lands Dept</span></td>
+              <td><code>mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/&#123;z&#125;/&#123;x&#125;/&#123;y&#125;.png</code></td>
+              <td>2D map verification &amp; optional Mini-Map / Post-Drive Yellow Sheet replay route map.</td>
+              <td>Public LandsD API with <code>© Map from Lands Department</code> credit.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:20px;">
+      <h3 style="margin:0 0 6px;font-size:17px;">5.2 Offline-to-Runtime Conversion &amp; Authoring Pipeline</h3>
+      <p style="margin:0;color:var(--text-muted);font-size:13.8px;">Why hybrid authoring wins: raw aerial photogrammetry gives true Hong Kong proportions, slopes &amp; skyline, while procedural/authored road-corridor meshes guarantee razor-sharp 60 FPS road markings, mirrors &amp; Rapier3D physics.</p>
+      <div class="pipeline-flow">
+        <div class="pipe-step">
+          <div class="pipe-num">STAGE 01 · GEODETIC LOCK</div>
+          <h4>HK TD + 0.5m LiDAR Spline</h4>
+          <p>Transform verified 1,859 m <code>RdNet_IRNP</code> centerline to local Y-up meters (<code>E0=837200, N0=814300</code>, 5 mm accuracy), sample 0.5 m Bare-Earth LiDAR DTM, and fit C² smooth vertical road spline matching real -15.3% / +13.4% slopes.</p>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-num">STAGE 02 · CORRIDOR RIBBON</div>
+          <h4>Authored Asphalt &amp; Kerbs</h4>
+          <p>Extrude clean 6.8–9.5 m asphalt ribbon with exact cambered kerbs, double-dashed Give Way lines, <code>雙白線</code>, Yellow Boxes, Zebra stripes + zig-zags, <code>SLOW 慢駛</code> stencils, and Rapier3D trimesh collider.</p>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-num">STAGE 03 · HK STREET KIT</div>
+          <h4>Signs, Signals &amp; Railings</h4>
+          <p>Place instanced pale-grey HK pedestrian railings, glowing amber Belisha beacons, 3-aspect HK traffic signals, bilingual gantries, <code>學</code> prohibited sign, <code>30 km/h</code> roundels, red fire hydrants &amp; convex wall mirrors.</p>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-num">STAGE 04 · SKYLINE &amp; PODIUMS</div>
+          <h4>Clean Facades + Draco GLB</h4>
+          <p>Use stylized clean podium facades along the 25 m roadside corridor (Test Centre, Riverain Valley, SJ Ballet, Police Station, Hang Seng, Waiga Mansion) + heavily decimated Draco <code>.glb</code> HK Gov skyline backdrop (&lt;35k tris).</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col" style="margin-bottom:20px;">
+      <div class="panel">
+        <h3 style="margin:0 0 12px;font-size:17px;">5.3 60 FPS Performance &amp; Memory Budget (With Q3 Cockpit + 3 Mirrors)</h3>
+        <div class="table-wrap" style="box-shadow:none;">
+          <table>
+            <thead><tr><th>Subsystem</th><th>Hard Cap</th><th>Implementation Strategy</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Visible World Tris</strong></td><td class="mono"><strong>≤ 70k</strong></td><td>Authored road ribbon (~12k) + instanced railings/signs/cars (~18k) + stylized corridor podiums (~18k) + decimated Draco skyline (~22k).</td></tr>
+              <tr><td><strong>Draw Calls</strong></td><td class="mono"><strong>≤ 75</strong></td><td><code>THREE.InstancedMesh</code> for railings, lampposts, trees, cones, parked cars &amp; traffic; single 2048px HK Road Sign &amp; Marking Texture Atlas.</td></tr>
+              <tr><td><strong>Main Scene GPU</strong></td><td class="mono"><strong>≤ 7.5 ms</strong></td><td>Baked ambient + 1 daylight directional light + ACES Filmic + <code>FogExp2</code> (matching M0.5 Slow Roads look); frustum culling per 150 m route sector.</td></tr>
+              <tr><td><strong>3 Live OEM Mirrors</strong></td><td class="mono"><strong>≤ 3.5 ms</strong></td><td>Reuse M0.5 strict mirror culling layer (render road, markings, vehicles, pedestrians &amp; kerbs only — cull distant skyline &amp; trees!).</td></tr>
+              <tr><td><strong>Rapier3D + Rules</strong></td><td class="mono"><strong>≤ 2.5 ms</strong></td><td>Dedicated 60 Hz Web Worker; analytic OBB checks for Yellow Boxes, Double White Lines, Zebra occupancy, 0.5m hill rollback &amp; 1.0m dead-car door zone.</td></tr>
+              <tr><td><strong>Blue Pool Asset Pack</strong></td><td class="mono"><strong>&lt; 28 MB</strong></td><td>Draco-compressed <code>.glb</code> skyline (~8 MB) + KTX2/WebP atlases (~6 MB) + route JSON &amp; static examiner cues (~2 MB) — well under 150 MB total app budget.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 12px;font-size:17px;">5.4 Scoped Vertical-Slice Ticket Plan (Gate Before Full M1)</h3>
+        <div class="table-wrap" style="box-shadow:none;">
+          <table>
+            <thead><tr><th>Ticket</th><th>Scope (Blue Pool Road Gate Only)</th><th>Est. Effort</th></tr></thead>
+            <tbody>
+              <tr><td class="mono"><strong>BP-01</strong></td><td><strong>CSDI/PLAND + 0.5m LiDAR CLI:</strong> Productionize our proven C++ <code>obj2glb</code> + bare-earth spline generator for Happy Valley into <code>packages/world-hk</code> with LandsD/PLAND/CEDD/TD attribution manifest.</td><td class="mono">1 session</td></tr>
+              <tr><td class="mono"><strong>BP-02</strong></td><td><strong>Blue Pool 3D Road &amp; Markings World:</strong> Author the full 1,859 m 6-leg road ribbon, true -15.3%/+13.4% slopes, kerbs, Give Way, <code>雙白線</code>, Yellow Boxes, Zebra + Belisha beacons, <code>學</code> sign, <code>30 km/h</code> bend &amp; landmark podiums.</td><td class="mono">1.5 sessions</td></tr>
+              <tr><td class="mono"><strong>BP-03</strong></td><td><strong>3 Synchronized HK Traffic Signals &amp; Examiner Cues:</strong> Signal state machine for SJ Ballet (#1), Hospital (#2), and return junction (#3) + silent Cantonese/EN examiner turn instructions at exact pre-junction distances.</td><td class="mono">1 session</td></tr>
+              <tr><td class="mono"><strong>BP-04</strong></td><td><strong>Blue Pool Traffic, Zebra Pedestrians &amp; <code>死車</code> Spawner:</strong> LHT traffic (red taxis, Citybuses, green PLB minibuses, vans), Hawthorn/Holly dead-car gauntlet, zebra crossing pedestrian AI &amp; TTC fairness solver.</td><td class="mono">1.5 sessions</td></tr>
+              <tr><td class="mono"><strong>BP-05</strong></td><td><strong>Part C Yellow Sheet Evaluators (Blue Pool):</strong> Analytic OBB evaluators for Zebra full-stop, Double White Line, Yellow Box trap, red/amber signal, Give Way, blind-spot <code>死車</code> overtake &amp; 0.5 m slope rollback.</td><td class="mono">1 session</td></tr>
+              <tr><td class="mono"><strong>BP-06</strong></td><td><strong>Visual UAT &amp; Side-by-Side Proof Gate:</strong> Playwright capture of all 17 spots inside our Audi Q3 cockpit vs. the 17 dashcam frames + 60 FPS mobile/desktop profiling → User Go/No-Go sign-off!</td><td class="mono">0.5 session</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 6: GO / NO-GO FIDELITY GATE CHECKLIST -->
+    <div class="panel" id="go-nogo">
+      <div class="section-num" style="margin-bottom:4px;">Section 06 · Release Gate Criteria</div>
+      <h3 style="margin:0 0 14px;font-size:20px;">Go / No-Go Fidelity Gate Checklist (To Green-Light Full M1 <code>DRV-013</code> → <code>DRV-023</code>)</h3>
+      <ul class="gate-list">
+        <li><span class="gate-check">[01]</span><div><strong>1:1 Visual Recognizability Across All 17 Key Spots:</strong> A Hong Kong driving instructor or learner immediately recognizes 15 Hawthorn Rd exit, Riverain Valley Give Way, SJ Ballet Signal #1, Blue Pool Rd townhouses &amp; Double White Lines, Blue Pool Zebra + Blue Gantry, Wong Nai Chung → Sing Woo swing, Hospital Signal #2, Hang Seng Yellow Box, Happy Valley Police Station climb, Holly Rd <code>學</code> sign + narrow crest, and Waiga Mansion Give Way.</div></li>
+        <li><span class="gate-check">[02]</span><div><strong>True Hill-Start &amp; Downhill Physics:</strong> Real bare-earth gradients (-15.3% Hawthorn descent, +13.3% Sing Woo uphill launch, +13.4% Police Station climb, -12.7% Holly Rd crest) trigger authentic manual clutch bite/rollback (&ge; 0.5 m = Serious fail) and downhill speed-creep enforcement with zero raw-5m-DTM bumps.</div></li>
+        <li><span class="gate-check">[03]</span><div><strong>Zero False Positives on Part C Yellow Sheet Rules:</strong> Golden deterministic Vitest runs verify clean pass on textbook driving AND instant/accurate Serious faults on zebra rolling, Double White Line clip, Yellow Box stop, missing <code>望鏡→打燈→擰頭</code> around Hawthorn <code>死車</code>, or entering the Holly Rd minibus bay / <code>學</code> prohibited Blue Pool Rd south.</div></li>
+        <li><span class="gate-check">[04]</span><div><strong>Sustained 60 FPS Mobile &amp; Desktop With 3 Live Mirrors:</strong> &le; 70k visible triangles, &le; 75 draw calls, p95 frame time &lt; 16.6 ms with the 2021 Audi Q3 RHD cockpit + drag-to-look real 3D wing mirrors active.</div></li>
+        <li><span class="gate-check">[05]</span><div><strong>Repeatable Pipeline Proven for Pui Ching Rd:</strong> The exact <code>BP-01</code> CLI + road-authoring schema drops straight onto Pui Ching Rd (<code>DRV-015</code>) and additional Happy Valley loops (<code>King Kwong / Shan Kwong / Yuk Sau</code>) with zero engine rewrite.</div></li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <p><strong>Data &amp; Media Attribution:</strong> Road centerlines &amp; one-way topology from Hong Kong Transport Department (<code>RdNet_IRNP</code> v2 via DATA.GOV.HK). 3D photo-realistic meshes from Hong Kong Planning Department (<code>PLAND</code> 3D Photo-realistic Models, tiles <code>tile_30_21</code>–<code>tile_33_20</code>). Elevation validation from Hong Kong CEDD/GEO 2020 0.5m Airborne LiDAR DTM &amp; Hong Kong Lands Department 5m DTM. Basemap tiles © Map from Lands Department (HKSARG). Driving-test dashcam reference frames extracted from public YouTube walkthrough <code>0n_-g1r-Oyo</code> (<code>@gopassdrivingcentre</code>) and cross-checked against <code>a1KnGXgZwe0</code>, <code>FJHud-IzJj0</code> (C Fu Chan), and <code>VuGEVaQQA_w</code> (Fai Sir). Independent training research report — not officially affiliated with the Hong Kong Transport Department.</p>
+  </footer>
+</main>
+
+<div id="lightbox" onclick="this.classList.remove('open')">
+  <img id="lightbox-img" src="" alt="Full-size preview" />
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+  // Lightbox zoom for all dashcam, Gov 3D, and aerial overview images
+  document.querySelectorAll('.zoomable').forEach(img => {
+    img.addEventListener('click', () => {
+      document.getElementById('lightbox-img').src = img.src;
+      document.getElementById('lightbox').classList.add('open');
+    });
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.getElementById('lightbox').classList.remove('open');
+  });
+
+  // Interactive Leaflet Map with Official HK Lands Department GeoInfo Basemap
+  const DATA = {"legs": [{"leg": 1, "title": "Leg 1: Hawthorn Rd (Northbound downhill from 15 Hawthorn Rd)", "street": "HAWTHORN ROAD", "length_m": 157.0, "coords": [[22.265212, 114.187306], [22.265215, 114.187306], [22.265218, 114.187305], [22.265221, 114.187305], [22.265224, 114.187304], [22.265227, 114.187304], [22.26523, 114.187304], [22.265233, 114.187304], [22.265236, 114.187303], [22.265239, 114.187303], [22.265242, 114.187303], [22.265245, 114.187303], [22.265248, 114.187303], [22.265251, 114.187303], [22.265254, 114.187304], [22.265257, 114.187304], [22.26526, 114.187304], [22.265263, 114.187304], [22.265266, 114.187305], [22.265269, 114.187305], [22.265272, 114.187306], [22.265275, 114.187307], [22.265278, 114.187307], [22.265281, 114.187308], [22.265298, 114.187313], [22.265856, 114.187582], [22.265897, 114.187602], [22.266512, 114.187903]]}, {"leg": 2, "title": "Leg 2: Sing Woo Rd (SE uphill to Blue Pool Rd signal)", "street": "SING WOO ROAD", "length_m": 121.5, "coords": [[22.266512, 114.187903], [22.266272, 114.1885], [22.266189, 114.188669], [22.266188, 114.188672], [22.266186, 114.188674], [22.266185, 114.188677], [22.266184, 114.18868], [22.266182, 114.188682], [22.266181, 114.188685], [22.266179, 114.188687], [22.266177, 114.188689], [22.266176, 114.188692], [22.266174, 114.188694], [22.266172, 114.188696], [22.266171, 114.188699], [22.266169, 114.188701], [22.266167, 114.188703], [22.266145, 114.188728], [22.266134, 114.188741], [22.266069, 114.188773], [22.266042, 114.18878], [22.265919, 114.188781], [22.265914, 114.188781]]}, {"leg": 3, "title": "Leg 3: Blue Pool Rd (NW downhill to Wong Nai Chung Rd)", "street": "BLUE POOL ROAD", "length_m": 683.2, "coords": [[22.265914, 114.188781], [22.265925, 114.188789], [22.265957, 114.188815], [22.265972, 114.188827], [22.265991, 114.188842], [22.266001, 114.188849], [22.266055, 114.188885], [22.26608, 114.188895], [22.266135, 114.188911], [22.266241, 114.188925], [22.266416, 114.188914], [22.26654, 114.188876], [22.266595, 114.188849], [22.26664, 114.188828], [22.266665, 114.188816], [22.266775, 114.188735], [22.26721, 114.188334], [22.26729, 114.188264], [22.267318, 114.188233], [22.267678, 114.187913], [22.267795, 114.187826], [22.268204, 114.187622], [22.268406, 114.187472], [22.26936, 114.186567], [22.269367, 114.186561], [22.269396, 114.186534], [22.269404, 114.186495], [22.269405, 114.186487], [22.26946, 114.186419], [22.269462, 114.186417], [22.269463, 114.186414], [22.269465, 114.186412], [22.269467, 114.18641], [22.269468, 114.186407], [22.26947, 114.186405], [22.269472, 114.186403], [22.269473, 114.1864], [22.269475, 114.186398], [22.269477, 114.186395], [22.269479, 114.186392], [22.269481, 114.186389], [22.269483, 114.186386], [22.269485, 114.186383], [22.269486, 114.18638], [22.269488, 114.186378], [22.269489, 114.186375], [22.269491, 114.186373], [22.269492, 114.18637], [22.269494, 114.186368], [22.269495, 114.186365], [22.269497, 114.186363], [22.269499, 114.18636], [22.2695, 114.186357], [22.269502, 114.186355], [22.269503, 114.186352], [22.269505, 114.18635], [22.269506, 114.186347], [22.269508, 114.186345], [22.269509, 114.186342], [22.269511, 114.186339], [22.269513, 114.186336], [22.269515, 114.186332], [22.269517, 114.186328], [22.26952, 114.186324], [22.269521, 114.186321], [22.269523, 114.186318], [22.269525, 114.186315], [22.269526, 114.186312], [22.269528, 114.186309], [22.26953, 114.186307], [22.269531, 114.186304], [22.269533, 114.186301], [22.269535, 114.186298], [22.269536, 114.186295], [22.269538, 114.186292], [22.26954, 114.186289], [22.269542, 114.186286], [22.269543, 114.186283], [22.269545, 114.18628], [22.269547, 114.186277], [22.269549, 114.186274], [22.269551, 114.186271], [22.269552, 114.186268], [22.269554, 114.186266], [22.269556, 114.186263], [22.269558, 114.18626], [22.269559, 114.186257], [22.269561, 114.186255], [22.269563, 114.186252], [22.269565, 114.186249], [22.269567, 114.186245], [22.269569, 114.186241], [22.269572, 114.186238], [22.269574, 114.186234], [22.269575, 114.186231], [22.269578, 114.186228], [22.26958, 114.186224], [22.269583, 114.18622], [22.269585, 114.186216], [22.269587, 114.186213], [22.269589, 114.18621], [22.269591, 114.186208], [22.269592, 114.186205], [22.269594, 114.186203], [22.269595, 114.1862], [22.269597, 114.186198], [22.269599, 114.186195], [22.2696, 114.186192], [22.269602, 114.18619], [22.269604, 114.186187], [22.269606, 114.186184], [22.269608, 114.186181], [22.26961, 114.186178], [22.269612, 114.186175], [22.269613, 114.186172], [22.269615, 114.18617], [22.269616, 114.186167], [22.269618, 114.186165], [22.269619, 114.186162], [22.269621, 114.186159], [22.269623, 114.186157], [22.269624, 114.186154], [22.269626, 114.186151], [22.269628, 114.186148], [22.26963, 114.186145], [22.269631, 114.186142], [22.269633, 114.18614], [22.269634, 114.186137], [22.269636, 114.186135], [22.269637, 114.186132], [22.269639, 114.18613], [22.26964, 114.186127], [22.269642, 114.186125], [22.269643, 114.186122], [22.269645, 114.186119], [22.269647, 114.186116], [22.269648, 114.186113], [22.26965, 114.186111], [22.269651, 114.186108], [22.269653, 114.186105], [22.269654, 114.186102], [22.269656, 114.1861], [22.269657, 114.186097], [22.269659, 114.186094], [22.26966, 114.186091], [22.269662, 114.186089], [22.269663, 114.186086], [22.269665, 114.186083], [22.269666, 114.18608], [22.269668, 114.186077], [22.26967, 114.186073], [22.269671, 114.18607], [22.269673, 114.186067], [22.269674, 114.186064], [22.269676, 114.186061], [22.269677, 114.186058], [22.269679, 114.186055], [22.269681, 114.186051], [22.269682, 114.186048], [22.269684, 114.186045], [22.269685, 114.186042], [22.269686, 114.186039], [22.269688, 114.186037], [22.269689, 114.186034], [22.26969, 114.186031], [22.269692, 114.186029], [22.269693, 114.186026], [22.269694, 114.186023], [22.269696, 114.18602], [22.269697, 114.186017], [22.269699, 114.186014], [22.2697, 114.186011], [22.269701, 114.186008], [22.269703, 114.186005], [22.269704, 114.186002], [22.269705, 114.185999], [22.269707, 114.185997], [22.269708, 114.185994], [22.269709, 114.185991], [22.26971, 114.185988], [22.269712, 114.185985], [22.269713, 114.185982], [22.269714, 114.185979], [22.269715, 114.185976], [22.269717, 114.185973], [22.269718, 114.18597], [22.269719, 114.185967], [22.26972, 114.185964], [22.269722, 114.185961], [22.269723, 114.185958], [22.269724, 114.185955], [22.269725, 114.185952], [22.269726, 114.185949], [22.269727, 114.185946], [22.269728, 114.185943], [22.26973, 114.18594], [22.269731, 114.185937], [22.269732, 114.185934], [22.269733, 114.185931], [22.269734, 114.185928], [22.269735, 114.185925], [22.269736, 114.185922], [22.269737, 114.185919], [22.269738, 114.185916], [22.269739, 114.185913], [22.26974, 114.18591], [22.269741, 114.185907], [22.269742, 114.185904], [22.269743, 114.185901], [22.269744, 114.185898], [22.269745, 114.185895], [22.269746, 114.185892], [22.269747, 114.185889], [22.269747, 114.185886], [22.269749, 114.185883], [22.269761, 114.185853], [22.269792, 114.185768], [22.269831, 114.18568], [22.269885, 114.185618], [22.269943, 114.185498], [22.270031, 114.185356], [22.270038, 114.185347], [22.270044, 114.185337], [22.270067, 114.185299], [22.270093, 114.185244], [22.270231, 114.184958], [22.270287, 114.184846], [22.270323, 114.184777]]}, {"leg": 4, "title": "Leg 4: Sing Woo Rd (SE full town-centre climb from WNC to Holly Rd)", "street": "SING WOO ROAD", "length_m": 693.9, "coords": [[22.270334, 114.184639], [22.270295, 114.184633], [22.270184, 114.184562], [22.270136, 114.184543], [22.27007, 114.184539], [22.270019, 114.184574], [22.269977, 114.184603], [22.269877, 114.184707], [22.269739, 114.184897], [22.269541, 114.185229], [22.269492, 114.185208], [22.269326, 114.185449], [22.269345, 114.18551], [22.26924, 114.185663], [22.269218, 114.185695], [22.269052, 114.185902], [22.26899, 114.186002], [22.268949, 114.186061], [22.268892, 114.186134], [22.268773, 114.186228], [22.268598, 114.186337], [22.268409, 114.186455], [22.268329, 114.186513], [22.268286, 114.18654], [22.26814, 114.186629], [22.268111, 114.18665], [22.268105, 114.186653], [22.268074, 114.186673], [22.268062, 114.18668], [22.268039, 114.186694], [22.268017, 114.186708], [22.267979, 114.18673], [22.267723, 114.1869], [22.267634, 114.186955], [22.267392, 114.187107], [22.267343, 114.18714], [22.267236, 114.187208], [22.267105, 114.187284], [22.267041, 114.187326], [22.266984, 114.187365], [22.266954, 114.187389], [22.266896, 114.187442], [22.266732, 114.187614], [22.266623, 114.187727], [22.266578, 114.187795], [22.266512, 114.187903], [22.266272, 114.1885], [22.266189, 114.188669], [22.266188, 114.188672], [22.266186, 114.188674], [22.266185, 114.188677], [22.266184, 114.18868], [22.266182, 114.188682], [22.266181, 114.188685], [22.266179, 114.188687], [22.266177, 114.188689], [22.266176, 114.188692], [22.266174, 114.188694], [22.266172, 114.188696], [22.266171, 114.188699], [22.266169, 114.188701], [22.266167, 114.188703], [22.266145, 114.188728], [22.266134, 114.188741], [22.266069, 114.188773], [22.266042, 114.18878], [22.265919, 114.188781], [22.265914, 114.188781]]}, {"leg": 5, "title": "Leg 5: Holly Rd (Westbound steep return to Hawthorn Rd)", "street": "HOLLY ROAD", "length_m": 121.5, "coords": [[22.265914, 114.188781], [22.265914, 114.188767], [22.265897, 114.187602]]}, {"leg": 6, "title": "Leg 6: Hawthorn Rd (Southbound uphill return to 15 Hawthorn Rd)", "street": "HAWTHORN ROAD", "length_m": 82.2, "coords": [[22.265897, 114.187602], [22.265856, 114.187582], [22.265298, 114.187313], [22.265282, 114.187308], [22.265279, 114.187308], [22.265276, 114.187307], [22.265273, 114.187306], [22.26527, 114.187306], [22.265267, 114.187305], [22.265264, 114.187305], [22.265261, 114.187304], [22.265258, 114.187304], [22.265255, 114.187304], [22.265252, 114.187303], [22.265249, 114.187303], [22.265246, 114.187303], [22.265243, 114.187303], [22.26524, 114.187303], [22.265237, 114.187303], [22.265234, 114.187303], [22.265231, 114.187304], [22.265228, 114.187304], [22.265225, 114.187304], [22.265222, 114.187305], [22.265219, 114.187305], [22.265216, 114.187306], [22.265213, 114.187306]]}], "spots": [{"id": "01", "lat": 22.2653, "lng": 114.187314, "title_en": "Start: 15 Hawthorn Rd Test Centre Exit", "title_zh": "起點：荷塘道15號考試中心出閘", "d_m": 10.0, "z_road": 49.09, "grade_pct": -10.1, "timestamp": "00:07", "heading_deg": 24.1}, {"id": "02", "lat": 22.265672, "lng": 114.187493, "title_en": "Hawthorn Rd Steep Downhill Straight", "title_zh": "荷塘道北行急落斜段", "d_m": 55.0, "z_road": 45.07, "grade_pct": -4.2, "timestamp": "00:20", "heading_deg": 24.2}, {"id": "03", "lat": 22.266043, "lng": 114.187673, "title_en": "Hawthorn Rd Lower Dead-Car Gauntlet", "title_zh": "荷塘道下段死車區", "d_m": 100.0, "z_road": 42.19, "grade_pct": -13.4, "timestamp": "00:30", "heading_deg": 24.5}, {"id": "04", "lat": 22.266413, "lng": 114.187855, "title_en": "Turn #1 (Right): Hawthorn Rd Give Way → Sing Woo Rd", "title_zh": "轉彎 #1（右轉）：荷塘道讓路轉出成和道", "d_m": 145.0, "z_road": 35.68, "grade_pct": -10.6, "timestamp": "00:50", "heading_deg": 24.0}, {"id": "05", "lat": 22.266184, "lng": 114.18868, "title_en": "Sing Woo Rd Uphill → Blue Pool Rd Signal #1", "title_zh": "成和道上斜往藍塘道燈位（#1）", "d_m": 245.0, "z_road": 45.49, "grade_pct": 13.9, "timestamp": "01:10", "heading_deg": 147.8}, {"id": "06", "lat": 22.265961, "lng": 114.188818, "title_en": "Turn #2 (Left): Sing Woo Rd → Blue Pool Rd", "title_zh": "轉彎 #2（左轉）：成和道左轉藍塘道", "d_m": 285.0, "z_road": 48.96, "grade_pct": 2.0, "timestamp": "01:20", "heading_deg": 27.4}, {"id": "07", "lat": 22.268093, "lng": 114.187677, "title_en": "Blue Pool Rd Mid-Slope Townhouse Descent", "title_zh": "藍塘道中段斜路（23–39號豪宅段）", "d_m": 565.0, "z_road": 41.65, "grade_pct": -8.7, "timestamp": "01:50", "heading_deg": 335.1}, {"id": "08", "lat": 22.269214, "lng": 114.186705, "title_en": "Blue Pool Rd Double White Lines & Refuge Island", "title_zh": "藍塘道下段雙白線及安全島", "d_m": 725.0, "z_road": 25.84, "grade_pct": -9.9, "timestamp": "02:10", "heading_deg": 318.5}, {"id": "09", "lat": 22.269896, "lng": 114.185595, "title_en": "Blue Pool Rd Gantry & Zebra Crossing Zig-Zags", "title_zh": "藍塘道龍門指示牌及斑馬線鋸齒線", "d_m": 865.0, "z_road": 12.38, "grade_pct": -6.8, "timestamp": "02:30", "heading_deg": 300.1}, {"id": "10", "lat": 22.270125, "lng": 114.185178, "title_en": "Blue Pool Rd Zebra Crossing Full Stop", "title_zh": "藍塘道斑馬線停車讓行人", "d_m": 915.0, "z_road": 9.24, "grade_pct": -4.2, "timestamp": "02:50", "heading_deg": 297.4}, {"id": "11", "lat": 22.27025, "lng": 114.184919, "title_en": "Turn #3–#4 (Left): Wong Nai Chung Rd → Sing Woo Rd", "title_zh": "轉彎 #3–#4（左轉）：黃泥涌道再左轉成和道", "d_m": 945.0, "z_road": 8.73, "grade_pct": -1.2, "timestamp": "03:00", "heading_deg": 295.0}, {"id": "12", "lat": 22.269316, "lng": 114.185552, "title_en": "Sing Woo Rd Lower Hospital Traffic Signal #2", "title_zh": "成和道下段醫院路口燈位（#2）", "d_m": 1135.0, "z_road": 9.91, "grade_pct": 2.5, "timestamp": "03:22", "heading_deg": 126.5}, {"id": "13", "lat": 22.268054, "lng": 114.186685, "title_en": "Sing Woo Rd Town Centre Yellow Box & Refuge Island", "title_zh": "成和道市中心黃格及行人安全島", "d_m": 1320.0, "z_road": 16.99, "grade_pct": 5.2, "timestamp": "04:20", "heading_deg": 149.5}, {"id": "14", "lat": 22.267003, "lng": 114.187352, "title_en": "Sing Woo Rd Happy Valley Police Station Climb", "title_zh": "成和道跑馬地警署上斜段", "d_m": 1455.0, "z_road": 25.45, "grade_pct": 8.3, "timestamp": "04:40", "heading_deg": 140.4}, {"id": "15", "lat": 22.265906, "lng": 114.188204, "title_en": "Turn #5 (Right): Holly Rd Steep Narrow Crest", "title_zh": "轉彎 #5（右轉）：冬青道急斜窄路（避開禁學牌及小巴站）", "d_m": 1715.0, "z_road": 50.93, "grade_pct": -2.2, "timestamp": "05:40", "heading_deg": 269.1}, {"id": "16", "lat": 22.265899, "lng": 114.187719, "title_en": "Turn #6 (Left): Holly Rd Give Way → Hawthorn Rd", "title_zh": "轉彎 #6（左轉）：冬青道讓路左轉返荷塘道", "d_m": 1765.0, "z_road": 45.37, "grade_pct": -10.8, "timestamp": "05:50", "heading_deg": 269.0}, {"id": "17", "lat": 22.265336, "lng": 114.187331, "title_en": "Finish: Hawthorn Rd 30 km/h Uphill Return to 15 Hawthorn Rd", "title_zh": "終點：荷塘道上斜30公里彎位返回考試中心", "d_m": 1845.0, "z_road": 48.29, "grade_pct": 10.7, "timestamp": "06:08", "heading_deg": 197.3}]};
+  if (typeof L !== 'undefined') {
+    const map = L.map('route-map', { zoomControl: true, scrollWheelZoom: false }).setView([22.2678, 114.1869], 16);
+    const hkBasemap = L.tileLayer('https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '© Map from Lands Department (HK)'
+    }).addTo(map);
+    const hkLabels = L.tileLayer('https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/label/hk/en/WGS84/{z}/{x}/{y}.png', {
+      maxZoom: 19, opacity: 0.92
+    }).addTo(map);
+    const hkImagery = L.tileLayer('https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '© Imagery from Lands Department (HK)'
+    });
+    L.control.layers({ 'HK LandsD Basemap': hkBasemap, 'HK LandsD Aerial Imagery': hkImagery }, { 'Street Labels': hkLabels }, { position: 'topright' }).addTo(map);
+
+    const legPalette = { 1: '#f43f5e', 2: '#f5b800', 3: '#38bdf8', 4: '#10b981', 5: '#a78bfa', 6: '#fb7185' };
+    const bounds = [];
+    DATA.legs.forEach(leg => {
+      L.polyline(leg.coords, { color: '#090d16', weight: 7.5, opacity: 0.65 }).addTo(map);
+      const pl = L.polyline(leg.coords, { color: legPalette[leg.leg] || '#f5b800', weight: 4.5, opacity: 0.95 }).addTo(map);
+      pl.bindTooltip(`Leg ${leg.leg}: ${leg.title} (${leg.length_m} m)`);
+      leg.coords.forEach(c => bounds.push(c));
+    });
+
+    DATA.spots.forEach(sp => {
+      const cls = sp.id === '01' ? 'pin-div pin-start' : (sp.id === '17' ? 'pin-div pin-end' : 'pin-div');
+      const icon = L.divIcon({ className: cls, html: String(parseInt(sp.id, 10)), iconSize: [24, 24], iconAnchor: [12, 12] });
+      const m = L.marker([sp.lat, sp.lng], { icon }).addTo(map);
+      m.bindPopup(`
+        <div style="min-width:210px">
+          <div style="font-weight:800;color:#f5b800;margin-bottom:3px;">Spot #${sp.id} · ${sp.timestamp}</div>
+          <div style="font-weight:700;margin-bottom:3px;">${sp.title_en}</div>
+          <div style="font-size:12px;color:#94a3b8;margin-bottom:6px;">${sp.title_zh}<br/>d=${sp.d_m}m · ${sp.z_road} mPD · ${sp.grade_pct > 0 ? '+' : ''}${sp.grade_pct}%</div>
+          <a href="#spot-${sp.id}" style="color:#38bdf8;font-weight:700;font-size:12px;">Jump to Side-by-Side Audit ↓</a>
+        </div>
+      `);
+    });
+    if (bounds.length) map.fitBounds(bounds, { padding: [24, 24] });
+  }
+</script>
+</body>
+</html>
