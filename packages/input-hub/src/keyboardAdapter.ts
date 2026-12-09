@@ -169,9 +169,14 @@ export class KeyboardInputAdapter {
     const steerDir = (right ? 1 : 0) - (left ? 1 : 0);
 
     if (steerDir !== 0) {
-      this.steer = Math.max(-1, Math.min(1, this.steer + steerDir * safeDt * 2.2));
-    } else {
-      const returnStep = safeDt * 3.0;
+      const counterSteering = steerDir * this.steer < -1e-4;
+      const steerRate = counterSteering ? 2.9 : 1.85;
+      this.steer = Math.max(-1, Math.min(1, this.steer + steerDir * safeDt * steerRate));
+    } else if (Math.abs(this.steer) > 0) {
+      const returnStep = Math.max(
+        Math.abs(this.steer) * (1 - Math.exp(-safeDt * 6.8)),
+        safeDt * 0.85,
+      );
       if (Math.abs(this.steer) <= returnStep) {
         this.steer = 0;
       } else {

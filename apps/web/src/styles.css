@@ -23,12 +23,18 @@ body,
   position: relative;
   width: 100%;
   height: 100%;
+  overflow: hidden;
 }
 
 .sim-canvas-host {
   position: absolute;
   inset: 0;
   touch-action: none;
+  cursor: grab;
+}
+
+.sim-canvas-host:active {
+  cursor: grabbing;
 }
 
 .sim-canvas-host canvas {
@@ -36,13 +42,15 @@ body,
   touch-action: none;
 }
 
-/* Floating split top pills leave the top-center rearview mirror sightline 100% open
-   and keep >= 75% of the viewport unobstructed across desktop & landscape mobile. */
+/* ------------------------------------------------------------------ */
+/* Minimal split topbar: top-center rearview mirror stays 100% clear; */
+/* right side strictly 3 buttons: Retry · Yellow Sheet · ⚙            */
+/* ------------------------------------------------------------------ */
 .sim-topbar {
   position: absolute;
-  top: 6px;
-  left: 8px;
-  right: 8px;
+  top: 8px;
+  left: 10px;
+  right: 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -56,30 +64,43 @@ body,
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 8px;
+  padding: 4px 10px;
   background: rgba(15, 23, 42, 0.72);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(148, 163, 184, 0.25);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(148, 163, 184, 0.24);
   border-radius: 999px;
+  box-shadow: 0 4px 16px rgba(2, 6, 23, 0.28);
 }
 
 .sim-topbar-left {
   min-width: 0;
-  max-width: 48vw;
+  max-width: 52vw;
   overflow: hidden;
   font-size: 11px;
   white-space: nowrap;
 }
 
 .sim-topbar-right {
-  gap: 4px;
+  gap: 5px;
   flex-shrink: 0;
+  padding: 3px 6px;
 }
 
 .sim-brand {
-  font-weight: 700;
+  font-weight: 800;
   color: #facc15;
   font-size: 12px;
+  letter-spacing: 0.01em;
+}
+
+.sim-topbar-mode {
+  color: #cbd5e1;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding-left: 6px;
+  border-left: 1px solid rgba(148, 163, 184, 0.28);
+  white-space: nowrap;
 }
 
 .sim-topbar-status {
@@ -102,40 +123,153 @@ body,
   font-size: 10px;
 }
 
-.sim-setup-popover {
+.sim-ys-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sim-ys-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #d97706;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-ys-dot-serious {
+  background: #dc2626;
+}
+
+/* ------------------------------------------------------------------ */
+/* DRV-047: Compact Active Drill Objective Pill + 1-Line Step Coach   */
+/* Top-right beneath the 3-button header (never blocks rearview or    */
+/* right wing mirror).                                                */
+/* ------------------------------------------------------------------ */
+.sim-objective-stack {
   position: absolute;
-  top: 36px;
-  right: 8px;
-  width: min(520px, calc(100vw - 16px));
-  max-height: calc(100vh - 60px);
-  overflow-y: auto;
-  background: rgba(15, 23, 42, 0.92);
+  top: 46px;
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  pointer-events: none;
+  z-index: 35;
+  max-width: min(460px, calc(100vw - 20px));
+}
+
+.sim-objective-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: rgba(15, 23, 42, 0.72);
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(148, 163, 184, 0.3);
-  border-radius: 10px;
-  padding: 8px 10px;
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 999px;
   font-size: 11px;
-  pointer-events: auto;
-  z-index: 50;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.24);
 }
 
-.sim-setup-row + .sim-setup-row {
-  margin-top: 6px;
+.sim-objective-station {
+  font-weight: 700;
+  color: #f8fafc;
 }
 
-.sim-setup-row > span {
-  color: #94a3b8;
+.sim-objective-sep {
+  color: rgba(148, 163, 184, 0.55);
+}
+
+.sim-exam-minor {
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.sim-exam-minor.sim-exam-active {
+  color: #fbbf24;
+  font-weight: 800;
+}
+
+.sim-exam-serious {
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.sim-exam-serious.sim-exam-active {
+  color: #f87171;
+  font-weight: 800;
+}
+
+.sim-objective-timer {
+  color: #93c5fd;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.sim-micro-pill {
+  color: #fde047;
+  border: 1px solid rgba(253, 224, 71, 0.45);
+  border-radius: 999px;
+  padding: 0 6px;
   font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
+.sim-coach-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(440px, 60vw);
+  padding: 4px 10px;
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(250, 204, 21, 0.42);
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: #fef9c3;
+  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.28);
+}
+
+.sim-coach-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #facc15;
+  flex-shrink: 0;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.8);
+}
+
+.sim-coach-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ */
+/* Debug Perf HUD (?debug=1 only)                                     */
+/* ------------------------------------------------------------------ */
 .sim-perf {
   position: absolute;
-  top: 40px;
-  right: 8px;
+  top: 46px;
+  left: 10px;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  background: rgba(15, 23, 42, 0.82);
+  background: rgba(15, 23, 42, 0.84);
   border: 1px solid rgba(148, 163, 184, 0.25);
   border-radius: 8px;
   padding: 6px 8px;
@@ -143,8 +277,8 @@ body,
   font-size: 10px;
   color: #cbd5e1;
   pointer-events: auto;
-  z-index: 30;
-  max-width: 70vw;
+  z-index: 36;
+  max-width: 55vw;
 }
 
 .sim-perf-soak-line {
@@ -157,50 +291,543 @@ body,
   gap: 6px;
 }
 
+/* ------------------------------------------------------------------ */
+/* Shared Buttons                                                     */
+/* ------------------------------------------------------------------ */
 .sim-btn {
   appearance: none;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: rgba(30, 41, 59, 0.82);
   color: #e2e8f0;
-  border-radius: 6px;
-  padding: 5px 9px;
+  border-radius: 7px;
+  padding: 5px 10px;
   font-size: 11px;
+  font-weight: 600;
   cursor: pointer;
   touch-action: manipulation;
-  min-height: 32px;
+  min-height: 30px;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.sim-btn:hover:not(:disabled) {
+  background: rgba(51, 65, 85, 0.92);
+  border-color: rgba(203, 213, 225, 0.45);
 }
 
 .sim-btn-slim {
-  padding: 2px 7px;
+  padding: 3px 9px;
   min-height: 26px;
-  font-size: 10px;
+  font-size: 10.5px;
+  border-radius: 999px;
 }
 
 .sim-btn[data-active='true'] {
   background: #facc15;
   color: #0f172a;
   border-color: #fde047;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .sim-btn:disabled {
-  opacity: 0.45;
+  opacity: 0.42;
   cursor: not-allowed;
 }
 
 .sim-badge-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 4px;
+  gap: 6px;
+  margin-top: 5px;
 }
 
 /* ------------------------------------------------------------------ */
-/* Customisable HUD clusters (kept at the bottom edges so the centre   */
-/* stays open). Drag offsets / scale / opacity come from the 1-tap      */
-/* customiser and persist to localStorage.                              */
+/* DRV-045: Paused Centered 3-Tab Setup Modal (車輛 · 練習 · 操控)     */
 /* ------------------------------------------------------------------ */
+.sim-setup-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  pointer-events: auto;
+  z-index: 55;
+}
 
+.sim-setup-modal {
+  width: min(580px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  display: flex;
+  flex-direction: column;
+  background: rgba(15, 23, 42, 0.96);
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 18px 48px rgba(2, 6, 23, 0.65);
+  pointer-events: auto;
+  outline: none;
+}
+
+.sim-setup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: rgba(30, 41, 59, 0.85);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+  flex-shrink: 0;
+}
+
+.sim-setup-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sim-setup-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #f8fafc;
+  white-space: nowrap;
+}
+
+.sim-setup-paused-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  color: #fde047;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.sim-setup-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(15, 23, 42, 0.7);
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  flex-shrink: 0;
+}
+
+.sim-setup-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+
+.sim-setup-tab[data-active='true'] {
+  background: #facc15;
+  color: #0f172a;
+}
+
+.sim-setup-body {
+  padding: 12px 14px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sim-setup-row {
+  display: flex;
+  flex-direction: column;
+}
+
+.sim-setup-label {
+  color: #94a3b8;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.sim-setup-spec-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: #93c5fd;
+  font-weight: 600;
+}
+
+.sim-setup-split-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.sim-setup-hint {
+  margin-top: 6px;
+  padding: 6px 9px;
+  background: rgba(30, 41, 59, 0.65);
+  border-left: 3px solid #facc15;
+  border-radius: 0 6px 6px 0;
+  color: #cbd5e1;
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.sim-setup-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  background: rgba(30, 41, 59, 0.72);
+  border-top: 1px solid rgba(148, 163, 184, 0.22);
+  flex-shrink: 0;
+}
+
+.sim-setup-disclaimer {
+  font-size: 9.5px;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.sim-setup-resume-btn {
+  appearance: none;
+  border: 1px solid #38bdf8;
+  background: #0284c7;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 12px;
+  border-radius: 8px;
+  padding: 6px 14px;
+  min-height: 32px;
+  cursor: pointer;
+  flex-shrink: 0;
+  touch-action: manipulation;
+}
+
+.sim-setup-resume-btn:hover {
+  background: #0369a1;
+}
+
+/* ------------------------------------------------------------------ */
+/* DRV-045: Animated Portrait-to-Landscape Orientation Guard          */
+/* ------------------------------------------------------------------ */
+.sim-portrait-guard {
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  pointer-events: auto;
+  z-index: 70;
+}
+
+.sim-portrait-card {
+  width: min(330px, 100%);
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  border-radius: 18px;
+  padding: 22px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+
+.sim-portrait-icon-wrap {
+  width: 84px;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sim-portrait-phone-svg {
+  width: 84px;
+  height: 84px;
+}
+
+.sim-portrait-phone-body {
+  transform-origin: 48px 48px;
+  animation: portraitRotatePhone 2.4s ease-in-out infinite;
+}
+
+@keyframes portraitRotatePhone {
+  0%, 15% {
+    transform: rotate(0deg);
+  }
+  45%, 70% {
+    transform: rotate(-90deg);
+  }
+  90%, 100% {
+    transform: rotate(0deg);
+  }
+}
+
+.sim-portrait-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #facc15;
+}
+
+.sim-portrait-subtitle {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #e2e8f0;
+}
+
+.sim-portrait-tip {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #93c5fd;
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 10px;
+  padding: 7px 10px;
+}
+
+.sim-portrait-continue-btn {
+  margin-top: 6px;
+  appearance: none;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  background: rgba(30, 41, 59, 0.9);
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.sim-portrait-continue-btn:hover {
+  background: rgba(51, 65, 85, 0.95);
+  border-color: #facc15;
+}
+
+/* ------------------------------------------------------------------ */
+/* DRV-046: Adaptive Desktop Bottom Telemetry & Keycap Bar            */
+/* ------------------------------------------------------------------ */
+.desktop-hud-bar {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
+  padding: 6px 14px;
+  background: rgba(15, 23, 42, 0.76);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  border-radius: 999px;
+  box-shadow: 0 8px 26px rgba(2, 6, 23, 0.42);
+  pointer-events: auto;
+  z-index: 25;
+  white-space: nowrap;
+}
+
+.desktop-hud-telemetry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.desktop-hud-speed {
+  font-size: 15px;
+  font-weight: 800;
+  color: #f8fafc;
+  min-width: 68px;
+}
+
+.desktop-hud-unit {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.desktop-hud-rpm-track {
+  width: 58px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+
+.desktop-hud-rpm-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #facc15, #ef4444);
+}
+
+.desktop-hud-gear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.48);
+  color: #fde047;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.desktop-hud-pill-btn {
+  appearance: none;
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  background: rgba(30, 41, 59, 0.78);
+  color: #cbd5e1;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  min-height: 24px;
+}
+
+.desktop-hud-pill-btn[data-active='true'][data-tone='handbrake'] {
+  background: rgba(239, 68, 68, 0.86);
+  border-color: #fca5a5;
+  color: #ffffff;
+}
+
+.desktop-hud-signals {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.desktop-hud-icon-btn {
+  appearance: none;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(30, 41, 59, 0.72);
+  color: #94a3b8;
+  font-size: 10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.desktop-hud-icon-btn[data-active='true'] {
+  background: #22c55e;
+  border-color: #86efac;
+  color: #052e16;
+}
+
+.desktop-hud-clutch-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 6px;
+  border-left: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.desktop-hud-clutch-label {
+  font-size: 10px;
+  color: #fde047;
+  font-weight: 700;
+}
+
+.desktop-hud-clutch-track {
+  position: relative;
+  width: 68px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  overflow: hidden;
+}
+
+.desktop-hud-clutch-bite {
+  position: absolute;
+  left: 25%;
+  width: 40%;
+  top: 0;
+  bottom: 0;
+  background: rgba(250, 204, 21, 0.34);
+  border-left: 1px solid rgba(250, 204, 21, 0.75);
+  border-right: 1px solid rgba(250, 204, 21, 0.75);
+}
+
+.desktop-hud-clutch-fill {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  background: #38bdf8;
+}
+
+.desktop-hud-divider {
+  width: 1px;
+  height: 20px;
+  background: rgba(148, 163, 184, 0.28);
+  flex-shrink: 0;
+}
+
+.desktop-hud-keycaps {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  overflow: hidden;
+}
+
+.desktop-keycap-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  color: #cbd5e1;
+}
+
+.desktop-keycap-item kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 5px;
+  min-height: 19px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #f8fafc;
+  background: rgba(51, 65, 85, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.42);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+}
+
+/* ------------------------------------------------------------------ */
+/* DRV-046: Sculpted Translucent Touch HUD Clusters                   */
+/* ------------------------------------------------------------------ */
 .hud-cluster {
   position: absolute;
   pointer-events: auto;
@@ -210,41 +837,34 @@ body,
 
 .hud-anchor-steering {
   left: 10px;
-  bottom: 18px;
-}
-
-.hud-anchor-pedals {
-  right: 10px;
-  bottom: 18px;
-}
-
-/* Manual clutch sits along the lower-right beside pedals so the right wing mirror stays unobstructed. */
-.hud-anchor-clutch {
-  right: 196px;
-  bottom: 18px;
+  bottom: 14px;
 }
 
 .hud-anchor-stalks {
   left: 10px;
-  bottom: 196px;
+  bottom: 184px;
+}
+
+.hud-anchor-pedals {
+  right: 12px;
+  bottom: 14px;
 }
 
 .hud-anchor-gears {
-  left: 244px;
-  bottom: 18px;
+  right: 174px;
+  bottom: 14px;
 }
 
-/* Glances sit top-left below topbar pill so road center & gear row never overlap! */
-.hud-anchor-glances {
-  top: 42px;
-  left: 10px;
+.hud-anchor-clutch {
+  right: 266px;
+  bottom: 14px;
 }
 
 .hud-editing {
   outline: 2px dashed rgba(250, 204, 21, 0.9);
   outline-offset: 3px;
   cursor: grab;
-  border-radius: 10px;
+  border-radius: 12px;
   touch-action: none;
 }
 
@@ -263,43 +883,53 @@ body,
 }
 
 .hud-cluster-body {
-  background: rgba(15, 23, 42, 0.72);
+  background: rgba(15, 23, 42, 0.56);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  border-radius: 10px;
-  padding: 8px;
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 12px;
+  padding: 7px;
   font-size: 11px;
-  line-height: 1.35;
+  line-height: 1.3;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
-/* Instrument (speed / RPM / gear) — updated imperatively via refs. */
+.hud-steering-body {
+  align-items: center;
+}
+
+.hud-stalks-body {
+  padding: 5px 6px;
+  border-radius: 999px;
+}
+
+/* Compact instrument above touch wheel */
 .hud-instrument {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   font-variant-numeric: tabular-nums;
 }
 
 .hud-speed {
-  font-weight: 700;
+  font-weight: 800;
   color: #f8fafc;
-  font-size: 14px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
 .hud-speed-unit {
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 500;
   color: #94a3b8;
 }
 
 .hud-rpm-bar {
-  width: 64px;
-  height: 7px;
-  background: rgba(148, 163, 184, 0.25);
+  width: 50px;
+  height: 6px;
+  background: rgba(148, 163, 184, 0.24);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -311,18 +941,20 @@ body,
 }
 
 .hud-gear-stall {
-  font-weight: 700;
+  font-weight: 800;
   color: #facc15;
-  min-width: 28px;
+  min-width: 20px;
+  text-align: center;
 }
 
-/* Virtual steering wheel */
+/* Virtual steering wheel (DRV-041: cumulative ±540° + outer multi-turn lock ring) */
 .hud-wheel {
-  width: 118px;
-  height: 118px;
+  position: relative;
+  width: 112px;
+  height: 112px;
   border-radius: 50%;
-  background: rgba(2, 6, 23, 0.55);
-  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(2, 6, 23, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.26);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -332,10 +964,38 @@ body,
   -webkit-user-select: none;
 }
 
+.hud-wheel:active {
+  cursor: grabbing;
+}
+
+.hud-wheel-lock-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.hud-wheel-deg {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.82);
+  color: #e2e8f0;
+  font-size: 9px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
 .hud-wheel-visual {
   position: relative;
-  width: 96px;
-  height: 96px;
+  width: 90px;
+  height: 90px;
   border-radius: 50%;
   border: 5px solid #1e293b;
   background: transparent;
@@ -357,9 +1017,9 @@ body,
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 30px;
-  height: 30px;
-  margin: -15px 0 0 -15px;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
   border-radius: 50%;
   background: #334155;
 }
@@ -372,7 +1032,7 @@ body,
 .hud-wheel-spoke-left {
   left: 8px;
   top: 50%;
-  width: 34px;
+  width: 31px;
   height: 6px;
   margin-top: -3px;
 }
@@ -380,7 +1040,7 @@ body,
 .hud-wheel-spoke-right {
   right: 8px;
   top: 50%;
-  width: 34px;
+  width: 31px;
   height: 6px;
   margin-top: -3px;
 }
@@ -389,22 +1049,22 @@ body,
   left: 50%;
   bottom: 8px;
   width: 6px;
-  height: 34px;
+  height: 31px;
   margin-left: -3px;
 }
 
-/* Gyro */
+/* Gyro & button steering modes */
 .hud-gyro {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 5px;
-  width: 118px;
+  width: 112px;
 }
 
 .hud-gyro-track {
   position: relative;
-  width: 96px;
+  width: 92px;
   height: 14px;
   background: rgba(148, 163, 184, 0.25);
   border-radius: 999px;
@@ -434,28 +1094,51 @@ body,
 
 .hud-steer-btn {
   font-size: 16px;
-  min-width: 52px;
-  min-height: 52px;
+  min-width: 50px;
+  min-height: 50px;
   touch-action: none;
 }
 
-/* Progressive pedals */
-.hud-pedals-body {
-  flex-direction: row;
+/* Borderless translucent sculpted SVG Brake (wide coral) & Throttle (tall emerald) pedals */
+.hud-pedals-sculpted {
+  display: flex;
+  align-items: flex-end;
   gap: 10px;
+  background: transparent;
 }
 
 .hud-pedal {
   position: relative;
-  width: 74px;
-  height: 132px;
-  border-radius: 10px;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  background: rgba(30, 41, 59, 0.55);
   overflow: hidden;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.hud-pedal-brake {
+  width: 78px;
+  height: 104px;
+  border-radius: 14px 14px 18px 18px;
+  box-shadow: inset 0 0 18px rgba(244, 63, 94, 0.14);
+}
+
+.hud-pedal-throttle {
+  width: 58px;
+  height: 142px;
+  border-radius: 14px 14px 12px 12px;
+  box-shadow: inset 0 0 18px rgba(16, 185, 129, 0.14);
+}
+
+.hud-pedal-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
 }
 
 .hud-pedal-fill {
@@ -465,28 +1148,78 @@ body,
   bottom: 0;
   height: 0%;
   will-change: height;
-}
-
-.hud-pedal-fill-throttle {
-  background: rgba(52, 211, 153, 0.75);
+  z-index: 1;
 }
 
 .hud-pedal-fill-brake {
-  background: rgba(239, 68, 68, 0.75);
+  background: linear-gradient(0deg, rgba(244, 63, 94, 0.84), rgba(251, 113, 133, 0.42));
+}
+
+.hud-pedal-fill-throttle {
+  background: linear-gradient(0deg, rgba(16, 185, 129, 0.84), rgba(52, 211, 153, 0.42));
 }
 
 .hud-pedal-label {
   position: absolute;
-  top: 6px;
+  top: 8px;
   left: 0;
   right: 0;
   text-align: center;
   font-size: 10px;
-  color: #e2e8f0;
+  font-weight: 800;
+  color: #f8fafc;
+  text-shadow: 0 1px 4px rgba(2, 6, 23, 0.85);
   pointer-events: none;
+  z-index: 3;
 }
 
-/* Clutch slider + bite zone + starter */
+/* Vertical P/R/N/D (or Manual H-Gate) Gear Stalk + (P) Handbrake */
+.hud-gear-stalk-body {
+  padding: 5px;
+  gap: 5px;
+  align-items: center;
+  background: rgba(15, 23, 42, 0.56);
+  border-radius: 14px;
+}
+
+.hud-gear-stalk {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hud-gear-stalk-manual {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 3px;
+}
+
+.hud-gear-btn {
+  min-width: 34px;
+  min-height: 26px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 800;
+  border-radius: 7px;
+}
+
+.hud-hb-btn {
+  width: 100%;
+  min-width: 34px;
+  min-height: 26px;
+  padding: 2px 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  border-radius: 7px;
+}
+
+.hud-hb-btn[data-active='true'] {
+  background: #dc2626;
+  border-color: #fca5a5;
+  color: #ffffff;
+}
+
+/* Manual clutch slider + amber bite zone + starter */
 .hud-clutch-body {
   flex-direction: row;
   align-items: center;
@@ -505,12 +1238,13 @@ body,
   gap: 3px;
   color: #fde047;
   font-size: 10px;
+  font-weight: 700;
 }
 
 .hud-clutch-track {
   position: relative;
   display: block;
-  width: 144px;
+  width: 132px;
   height: 20px;
 }
 
@@ -527,9 +1261,10 @@ body,
   width: 40%;
   top: 0;
   bottom: 0;
-  background: rgba(250, 204, 21, 0.28);
-  border-left: 1px solid rgba(250, 204, 21, 0.7);
-  border-right: 1px solid rgba(250, 204, 21, 0.7);
+  background: rgba(250, 204, 21, 0.3);
+  border-left: 1px solid rgba(250, 204, 21, 0.8);
+  border-right: 1px solid rgba(250, 204, 21, 0.8);
+  border-radius: 3px;
   pointer-events: none;
 }
 
@@ -541,8 +1276,8 @@ body,
 }
 
 .hud-bite-svg {
-  width: 72px;
-  height: 72px;
+  width: 60px;
+  height: 60px;
 }
 
 .hud-bite-label {
@@ -550,29 +1285,13 @@ body,
   color: #fde047;
 }
 
-/* Gear row + glance feedback */
-.hud-gear-row {
-  margin-top: 0;
-  flex-wrap: nowrap;
-  justify-content: center;
-}
-
 .hud-compact-row {
   margin-top: 0;
   flex-wrap: nowrap;
+  gap: 4px;
 }
 
-.hud-glance-feedback {
-  font-size: 9px;
-  color: #94a3b8;
-  max-width: 140px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.hud-horn-btn,
-.hud-glance-btn {
+.hud-horn-btn {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -614,324 +1333,34 @@ body,
   accent-color: #facc15;
 }
 
-.sim-disclaimer {
-  position: absolute;
-  bottom: 2px;
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: min(560px, 76vw);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: center;
-  font-size: 9px;
-  line-height: 1.2;
-  color: rgba(203, 213, 225, 0.72);
-  pointer-events: none;
-  z-index: 5;
-}
-
-/* Landscape mobile (e.g. 932x430, 844x390, 667x375): ultra-compact perimeter HUD
-   guaranteeing >= 75% unobstructed viewport, zero cluster overlap, and clear mirrors. */
-@media (max-height: 500px) {
-  .sim-topbar {
-    top: 4px;
-    left: 6px;
-    right: 6px;
-  }
-
-  .sim-topbar-pill {
-    padding: 2px 6px;
-    gap: 4px;
-  }
-
-  .sim-topbar-status,
-  .sim-topbar-haptic {
-    display: none;
-  }
-
-  .sim-btn {
-    padding: 2px 6px;
-    min-height: 24px;
-    font-size: 10px;
-  }
-
-  .sim-btn-slim {
-    padding: 2px 5px;
-    min-height: 22px;
-    font-size: 10px;
-  }
-
-  .hud-cluster-body {
-    padding: 4px 5px;
-    gap: 3px;
-    border-radius: 8px;
-  }
-
-  .hud-instrument {
-    gap: 4px;
-  }
-
-  .hud-speed {
-    font-size: 11px;
-  }
-
-  .hud-speed-unit {
-    font-size: 7.5px;
-  }
-
-  .hud-rpm-bar {
-    width: 30px;
-    height: 5px;
-  }
-
-  .hud-gear-stall {
-    font-size: 10px;
-    min-width: 16px;
-  }
-
-  .hud-wheel {
-    width: 64px;
-    height: 64px;
-  }
-
-  .hud-wheel-visual {
-    width: 52px;
-    height: 52px;
-    border-width: 4px;
-  }
-
-  .hud-wheel-hub {
-    width: 18px;
-    height: 18px;
-    margin: -9px 0 0 -9px;
-  }
-
-  .hud-wheel-spoke-left,
-  .hud-wheel-spoke-right {
-    width: 18px;
-    height: 4px;
-    margin-top: -2px;
-  }
-
-  .hud-wheel-spoke-bottom {
-    width: 4px;
-    height: 18px;
-    margin-left: -2px;
-  }
-
-  .hud-pedal {
-    width: 40px;
-    height: 68px;
-    border-radius: 7px;
-  }
-
-  .hud-pedals-body {
-    gap: 5px;
-  }
-
-  .hud-pedal-label {
-    font-size: 9px;
-    top: 3px;
-  }
-
-  .hud-anchor-steering {
-    left: 6px;
-    bottom: 14px;
-  }
-
-  .hud-anchor-stalks {
-    left: 6px;
-    bottom: 112px;
-  }
-
-  .hud-anchor-glances {
-    top: 32px;
-    left: 6px;
-  }
-
-  .hud-glance-feedback {
-    display: none;
-  }
-
-  .hud-anchor-gears {
-    left: 150px;
-    bottom: 14px;
-  }
-
-  .hud-anchor-pedals {
-    right: 6px;
-    bottom: 14px;
-  }
-
-  .hud-anchor-clutch {
-    right: 108px;
-    bottom: 14px;
-  }
-
-  .hud-clutch-track {
-    width: 92px;
-    height: 15px;
-  }
-
-  .hud-bite-svg {
-    width: 40px;
-    height: 40px;
-  }
-
-  .hud-bite-label {
-    font-size: 9px;
-  }
-
-  .sim-disclaimer {
-    max-width: 46vw;
-    font-size: 8px;
-  }
-}
-
-/* Ultra-compact small landscape phones (e.g. iPhone SE 568x320) */
-@media (max-height: 360px), (max-width: 620px) {
-  .sim-btn {
-    padding: 1px 4px;
-    min-height: 20px;
-    font-size: 9px;
-  }
-
-  .sim-btn-slim {
-    padding: 1px 4px;
-    min-height: 19px;
-    font-size: 9px;
-  }
-
-  .hud-cluster-body {
-    padding: 3px 4px;
-    gap: 2px;
-  }
-
-  .hud-rpm-bar {
-    display: none;
-  }
-
-  .hud-speed-unit {
-    display: none;
-  }
-
-  .hud-wheel {
-    width: 56px;
-    height: 56px;
-  }
-
-  .hud-wheel-visual {
-    width: 44px;
-    height: 44px;
-  }
-
-  .hud-pedal {
-    width: 36px;
-    height: 60px;
-  }
-
-  .hud-anchor-stalks {
-    bottom: 96px;
-  }
-
-  .hud-anchor-gears {
-    left: 84px;
-    bottom: 12px;
-  }
-
-  .hud-anchor-clutch {
-    right: 92px;
-    bottom: 12px;
-  }
-
-  .hud-clutch-track {
-    width: 74px;
-    height: 14px;
-  }
-
-  .hud-bite-svg {
-    width: 32px;
-    height: 32px;
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/* Exam HUD summary + micro-drill streak pill (inline inside topbar     */
-/* pills so the viewport stays >= 75% unobstructed with zero new       */
-/* overlapping clusters).                                              */
-/* ------------------------------------------------------------------ */
-
-.sim-setup-hint {
-  margin-top: 4px;
-  color: #cbd5e1;
-  font-size: 10px;
-  line-height: 1.4;
-}
-
-.sim-exam-hud {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: #e2e8f0;
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.sim-exam-minor {
-  color: #fbbf24;
-}
-
-.sim-exam-serious {
-  color: #f87171;
-  font-weight: 700;
-}
-
-.sim-exam-status {
-  color: #22d3ee;
-  border: 1px solid rgba(34, 211, 238, 0.45);
-  border-radius: 999px;
-  padding: 1px 6px;
-  font-size: 10px;
-}
-
-.sim-micro-pill {
-  color: #fde047;
-  border: 1px solid rgba(253, 224, 71, 0.45);
-  border-radius: 999px;
-  padding: 1px 6px;
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
+/* Toast notification */
 .sim-toast {
   position: absolute;
   left: 50%;
-  bottom: 24px;
+  bottom: 60px;
   transform: translateX(-50%);
-  max-width: min(520px, 72vw);
-  background: rgba(15, 23, 42, 0.88);
+  max-width: min(520px, 76vw);
+  background: rgba(15, 23, 42, 0.9);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(250, 204, 21, 0.45);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(250, 204, 21, 0.48);
   border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 11px;
+  padding: 5px 12px;
+  font-size: 11.5px;
   color: #fef9c3;
   text-align: center;
   pointer-events: none;
-  z-index: 35;
+  z-index: 38;
 }
 
 /* ------------------------------------------------------------------ */
-/* Digital Yellow Sheet (黃紙) modal — warm high-contrast paper card.  */
+/* Digital Yellow Sheet (黃紙) modal — warm high-contrast paper card   */
+/* with DRV-047 inline HK instructor tips + Next Station CTA          */
 /* ------------------------------------------------------------------ */
-
 .ys-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(2, 6, 23, 0.62);
+  background: rgba(2, 6, 23, 0.72);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -942,15 +1371,16 @@ body,
 
 .ys-card {
   width: min(720px, calc(100vw - 16px));
-  max-height: calc(100vh - 24px);
+  max-height: calc(100vh - 20px);
   display: flex;
   flex-direction: column;
   background: #fefce8;
   color: #1c1917;
   border: 1px solid #a16207;
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.5);
+  outline: none;
 }
 
 .ys-header {
@@ -958,6 +1388,7 @@ body,
   color: #422006;
   padding: 10px 14px 8px;
   border-bottom: 3px solid #b45309;
+  flex-shrink: 0;
 }
 
 .ys-title {
@@ -984,20 +1415,23 @@ body,
 }
 
 .ys-disclaimer {
-  background: #1c1917;
-  color: #fef9c3;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.45;
-  padding: 8px 14px;
-  border-left: 4px solid #facc15;
-  border-bottom: 1px solid #d97706;
+  background: #fef9c3;
+  color: #78716c;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.3;
+  padding: 4px 14px;
+  border-top: 1px solid #e7d5a3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   flex-shrink: 0;
 }
 
 .ys-result-banner {
   padding: 10px 14px;
   border-bottom: 1px solid #d97706;
+  flex-shrink: 0;
 }
 
 .ys-result-badge {
@@ -1008,6 +1442,21 @@ body,
   font-size: 14px;
   padding: 3px 12px;
   border-radius: 6px;
+}
+
+.ys-result-badge-in_progress {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.ys-result-badge-pass {
+  background: #059669;
+  color: #ffffff;
+}
+
+.ys-result-badge-fail {
+  background: #b91c1c;
+  color: #ffffff;
 }
 
 .ys-result-summary {
@@ -1027,6 +1476,80 @@ body,
 .ys-scroll {
   overflow-y: auto;
   padding: 8px 14px 12px;
+  flex: 1 1 auto;
+}
+
+/* DRV-047: Key Instructor Tips summary card & per-row inline tips */
+.ys-tips-summary {
+  background: #fff7ed;
+  border: 1px solid #fb923c;
+  border-left: 4px solid #ea580c;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+}
+
+.ys-tips-summary-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #9a3412;
+  margin-bottom: 5px;
+}
+
+.ys-tips-summary-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ys-tips-summary-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #431407;
+}
+
+.ys-tips-code {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #fed7aa;
+  color: #9a3412;
+  font-size: 10px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.ys-row-faulted {
+  background: #fff7ed;
+}
+
+.ys-instructor-tip {
+  margin-top: 4px;
+  padding: 4px 7px;
+  background: #fef3c7;
+  border-left: 3px solid #d97706;
+  border-radius: 0 4px 4px 0;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: #78350f;
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.ys-instructor-tip-badge {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #d97706;
+  color: #ffffff;
+  font-size: 9.5px;
+  font-weight: 800;
+  flex-shrink: 0;
 }
 
 .ys-part-title {
@@ -1186,25 +1709,58 @@ body,
 
 .ys-footer {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
   padding: 10px 14px;
   background: #fef3c7;
   border-top: 1px solid #d97706;
+  flex-shrink: 0;
 }
 
 .ys-retry-btn {
   appearance: none;
-  border: 1px solid #b91c1c;
-  background: #b91c1c;
-  color: #fff;
+  border: 1px solid #b45309;
+  background: #d97706;
+  color: #ffffff;
   font-weight: 800;
-  font-size: 13px;
+  font-size: 12.5px;
   border-radius: 8px;
-  padding: 8px 16px;
+  padding: 7px 14px;
   cursor: pointer;
-  min-height: 36px;
+  min-height: 34px;
   touch-action: manipulation;
+}
+
+.ys-retry-btn:hover {
+  background: #b45309;
+}
+
+.ys-next-btn {
+  appearance: none;
+  border: 1px solid #0369a1;
+  background: #0284c7;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 12.5px;
+  border-radius: 8px;
+  padding: 7px 14px;
+  cursor: pointer;
+  min-height: 34px;
+  touch-action: manipulation;
+}
+
+.ys-next-btn:hover {
+  background: #0369a1;
+}
+
+.ys-next-btn-primary {
+  border-color: #047857;
+  background: #059669;
+}
+
+.ys-next-btn-primary:hover {
+  background: #047857;
 }
 
 .ys-close-btn {
@@ -1213,24 +1769,254 @@ body,
   background: #fffbeb;
   color: #422006;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 12.5px;
   border-radius: 8px;
-  padding: 8px 16px;
+  padding: 7px 14px;
   cursor: pointer;
-  min-height: 36px;
+  min-height: 34px;
   touch-action: manipulation;
 }
 
+/* ------------------------------------------------------------------ */
+/* Landscape mobile (e.g. 844x390, 932x430, 667x375): ultra-compact   */
+/* perimeter HUD with zero overlaps & full mirror clarity.            */
+/* ------------------------------------------------------------------ */
 @media (max-height: 500px) {
+  .sim-topbar {
+    top: 5px;
+    left: 6px;
+    right: 6px;
+  }
+
+  .sim-topbar-pill {
+    padding: 2px 7px;
+    gap: 4px;
+  }
+
+  .sim-brand {
+    font-size: 11px;
+  }
+
+  .sim-topbar-mode {
+    font-size: 9.5px;
+    padding-left: 5px;
+  }
+
+  .sim-topbar-status,
+  .sim-topbar-haptic {
+    display: none;
+  }
+
+  .sim-btn {
+    padding: 3px 7px;
+    min-height: 24px;
+    font-size: 10px;
+  }
+
+  .sim-btn-slim {
+    padding: 2px 7px;
+    min-height: 22px;
+    font-size: 10px;
+  }
+
+  .sim-objective-stack {
+    top: 34px;
+    right: 6px;
+    gap: 3px;
+  }
+
+  .sim-objective-pill {
+    padding: 2px 8px;
+    font-size: 10px;
+    gap: 5px;
+  }
+
+  .sim-coach-bar {
+    padding: 2px 8px;
+    font-size: 10px;
+    max-width: min(360px, 56vw);
+  }
+
+  /* Paused 3-Tab Setup Modal: fits 844x390 cleanly with zero clipped text/buttons */
+  .sim-setup-backdrop {
+    padding: 6px;
+  }
+
+  .sim-setup-modal {
+    max-height: calc(100vh - 12px);
+    border-radius: 10px;
+  }
+
+  .sim-setup-header {
+    padding: 6px 10px;
+  }
+
+  .sim-setup-title {
+    font-size: 12px;
+  }
+
+  .sim-setup-tab {
+    font-size: 10.5px;
+    padding: 3px 9px;
+  }
+
+  .sim-setup-body {
+    padding: 8px 10px;
+    gap: 7px;
+  }
+
+  .sim-setup-hint {
+    font-size: 9.5px;
+    padding: 4px 7px;
+  }
+
+  .sim-setup-footer {
+    padding: 6px 10px;
+  }
+
+  .sim-setup-resume-btn {
+    font-size: 11px;
+    padding: 4px 12px;
+    min-height: 26px;
+  }
+
+  /* Compact sculpted touch controls for 844x390 landscape phone */
+  .hud-cluster-body {
+    padding: 4px 5px;
+    gap: 3px;
+    border-radius: 10px;
+  }
+
+  .hud-instrument {
+    gap: 4px;
+  }
+
+  .hud-speed {
+    font-size: 11px;
+  }
+
+  .hud-speed-unit {
+    font-size: 7.5px;
+  }
+
+  .hud-rpm-bar {
+    width: 30px;
+    height: 5px;
+  }
+
+  .hud-gear-stall {
+    font-size: 10px;
+    min-width: 16px;
+  }
+
+  .hud-wheel {
+    width: 82px;
+    height: 82px;
+  }
+
+  .hud-wheel-visual {
+    width: 64px;
+    height: 64px;
+    border-width: 4px;
+  }
+
+  .hud-wheel-deg {
+    font-size: 8px;
+    bottom: 2px;
+    padding: 0 3px;
+  }
+
+  .hud-wheel-hub {
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+  }
+
+  .hud-wheel-spoke-left,
+  .hud-wheel-spoke-right {
+    width: 22px;
+    height: 4px;
+    margin-top: -2px;
+  }
+
+  .hud-wheel-spoke-bottom {
+    width: 4px;
+    height: 22px;
+    margin-left: -2px;
+  }
+
+  .hud-pedals-sculpted {
+    gap: 8px;
+  }
+
+  .hud-pedal-brake {
+    width: 58px;
+    height: 80px;
+    border-radius: 10px 10px 14px 14px;
+  }
+
+  .hud-pedal-throttle {
+    width: 44px;
+    height: 108px;
+    border-radius: 10px;
+  }
+
+  .hud-pedal-label {
+    font-size: 9px;
+    top: 5px;
+  }
+
+  .hud-anchor-steering {
+    left: 8px;
+    bottom: 8px;
+  }
+
+  .hud-anchor-stalks {
+    left: 8px;
+    bottom: 126px;
+  }
+
+  .hud-anchor-pedals {
+    right: 8px;
+    bottom: 8px;
+  }
+
+  .hud-anchor-gears {
+    right: 126px;
+    bottom: 8px;
+  }
+
+  .hud-gear-btn,
+  .hud-hb-btn {
+    min-width: 28px;
+    min-height: 21px;
+    padding: 1px 4px;
+    font-size: 10px;
+  }
+
+  .hud-anchor-clutch {
+    right: 212px;
+    bottom: 8px;
+  }
+
+  .hud-clutch-track {
+    width: 90px;
+    height: 15px;
+  }
+
+  .hud-bite-svg {
+    width: 40px;
+    height: 40px;
+  }
+
+  .hud-bite-label {
+    font-size: 9px;
+  }
+
   .sim-toast {
     bottom: 16px;
     font-size: 10px;
-    max-width: 52vw;
-  }
-
-  .sim-exam-hud,
-  .sim-micro-pill {
-    font-size: 9px;
+    max-width: 56vw;
   }
 
   .ys-backdrop {
@@ -1246,7 +2032,7 @@ body,
   }
 
   .ys-title {
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .ys-subtitle,
@@ -1255,8 +2041,8 @@ body,
   }
 
   .ys-disclaimer {
-    font-size: 11px;
-    padding: 5px 10px;
+    font-size: 9px;
+    padding: 3px 10px;
   }
 
   .ys-result-banner {
@@ -1293,28 +2079,200 @@ body,
   }
 
   .ys-retry-btn,
+  .ys-next-btn,
   .ys-close-btn {
     font-size: 11px;
-    padding: 5px 12px;
-    min-height: 30px;
+    padding: 5px 11px;
+    min-height: 28px;
   }
 }
 
-@media (max-height: 360px), (max-width: 620px) {
+/* ------------------------------------------------------------------ */
+/* Narrow portrait phones (e.g. 390x844 after "Continue in Portrait") */
+/* Guarantees zero overlap between steering, gear stalk, pedals &     */
+/* clutch, and clean non-clipped topbar & objective pills.            */
+/* ------------------------------------------------------------------ */
+@media (max-width: 520px) {
+  .sim-topbar {
+    top: 6px;
+    left: 6px;
+    right: 6px;
+    gap: 4px;
+  }
+
   .sim-brand {
     display: none;
   }
 
-  .sim-feedback-note {
-    display: none;
+  .sim-topbar-mode {
+    border-left: none;
+    padding-left: 0;
+    font-size: 10.5px;
+    color: #facc15;
+    font-weight: 800;
   }
 
-  .sim-toast {
-    font-size: 9px;
+  .sim-topbar-pill {
+    padding: 3px 7px;
+    gap: 4px;
+  }
+
+  .sim-btn-slim {
+    padding: 2px 7px;
+    min-height: 24px;
+    font-size: 10px;
+  }
+
+  .sim-objective-stack {
+    top: 40px;
+    right: 6px;
+    left: 6px;
+    align-items: flex-end;
+    max-width: none;
+  }
+
+  .sim-objective-pill {
+    font-size: 10px;
     padding: 3px 8px;
   }
 
-  .ys-row-compact {
+  .sim-coach-bar {
+    max-width: 100%;
+    font-size: 10px;
+    padding: 3px 8px;
+  }
+
+  .sim-setup-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .sim-setup-tabs {
+    justify-content: space-between;
+  }
+
+  .sim-setup-tab {
+    flex: 1 1 0;
+    text-align: center;
+    padding: 5px 6px;
+  }
+
+  .hud-rpm-bar,
+  .hud-speed-unit {
     display: none;
+  }
+
+  .hud-wheel {
+    width: 86px;
+    height: 86px;
+  }
+
+  .hud-wheel-visual {
+    width: 68px;
+    height: 68px;
+    border-width: 4px;
+  }
+
+  .hud-wheel-hub {
+    width: 22px;
+    height: 22px;
+    margin: -11px 0 0 -11px;
+  }
+
+  .hud-wheel-spoke-left,
+  .hud-wheel-spoke-right {
+    width: 22px;
+    height: 4px;
+    margin-top: -2px;
+  }
+
+  .hud-wheel-spoke-bottom {
+    width: 4px;
+    height: 22px;
+    margin-left: -2px;
+  }
+
+  .hud-pedals-sculpted {
+    gap: 6px;
+  }
+
+  .hud-pedal-brake {
+    width: 56px;
+    height: 82px;
+    border-radius: 10px 10px 14px 14px;
+  }
+
+  .hud-pedal-throttle {
+    width: 44px;
+    height: 112px;
+    border-radius: 10px;
+  }
+
+  .hud-anchor-steering {
+    left: 8px;
+    bottom: 10px;
+  }
+
+  .hud-anchor-stalks {
+    left: 8px;
+    bottom: 136px;
+  }
+
+  .hud-anchor-pedals {
+    right: 8px;
+    bottom: 10px;
+  }
+
+  .hud-anchor-gears {
+    right: 122px;
+    bottom: 10px;
+  }
+
+  .hud-gear-btn,
+  .hud-hb-btn {
+    min-width: 30px;
+    min-height: 22px;
+    padding: 1px 4px;
+    font-size: 10px;
+  }
+
+  /* On narrow portrait, manual clutch sits cleanly above pedals with zero horizontal collision */
+  .hud-anchor-clutch {
+    right: 8px;
+    bottom: 138px;
+  }
+
+  .hud-clutch-track {
+    width: 102px;
+    height: 16px;
+  }
+
+  .hud-bite-svg {
+    width: 38px;
+    height: 38px;
+  }
+
+  .sim-toast {
+    bottom: 184px;
+    max-width: 90vw;
+    font-size: 10px;
+  }
+}
+
+/* Desktop medium width (e.g. 900px-1160px): keep keycap bar compact on one line */
+@media (max-width: 1160px) {
+  .desktop-hud-bar {
+    gap: 7px;
+    padding: 5px 10px;
+  }
+
+  .desktop-hud-keycaps {
+    gap: 6px;
+  }
+
+  .desktop-keycap-item {
+    font-size: 9.5px;
   }
 }

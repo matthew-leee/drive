@@ -18,12 +18,16 @@ import {
   RENDER_LAYER_MIRROR,
   buildPartBYardScene,
   buildVehicleRig,
+  createAtmosphericSkyDome,
+  createOutdoorEnvironmentTexture,
   detectGpuTier,
   type MirrorSchedulerStatus,
   type VehicleRigHandle,
 } from '@hk-drive/world-hk';
 import * as THREE from 'three';
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { areGuidedOverlaysAllowed } from '../hud/hudLayoutStore.js';
+import { loadAudiQ3VehicleRig } from './audiQ3VehicleRig.js';
 import { createGuidedOverlayRig, type GuidedOverlayRigHandle } from './guidedOverlays.js';
 
 export interface SceneFrameMetrics {
@@ -50,6 +54,7 @@ export interface DrivingSceneHandle {
   setExamMode(mode: ExamMode): CameraMode;
   requestCameraMode(mode: CameraMode): CameraMode;
   setGlance(direction: GlanceDirection): void;
+  setHeadLookYawDeg(yawDeg: number): void;
   getVerifiedGlances(): readonly GlanceObservationEvent[];
   setGuidedOverlaysEnabled(enabled: boolean): boolean;
   isGuidedOverlaysEnabled(): boolean;
@@ -73,12 +78,12 @@ export function createDrivingScene(
   },
 ): DrivingSceneHandle {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x93c5fd); // Crisp HK daytime sky
-  scene.fog = new THREE.Fog(0xbfd9f2, 55, 195);
+  scene.background = new THREE.Color(0xd2e4f4);
+  scene.fog = new THREE.FogExp2(0xe1ecf6, 0.0036); // Soft sunlit HK coastal haze matching sky horizon
 
   const width = Math.max(container.clientWidth, 1);
   const height = Math.max(container.clientHeight, 1);
-  const camera = new THREE.PerspectiveCamera(60, width / height, 0.08, 260);
+  const camera = new THREE.PerspectiveCamera(62, width / height, 0.04, 360);
   camera.layers.enable(RENDER_LAYER_MAIN);
   camera.layers.enable(RENDER_LAYER_MIRROR);
   camera.layers.enable(RENDER_LAYER_DECOR);
@@ -87,6 +92,9 @@ export function createDrivingScene(
     antialias: true,
     powerPreference: 'high-performance',
   });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.04;
 
   // Detect GPU tier using renderer info when available
   const gl = renderer.getContext();
@@ -95,6 +103,48 @@ export function createDrivingScene(
     ? String(gl.getParameter(debugExt.UNMASKED_RENDERER_WEBGL) ?? '')
     : '';
   const gpuTier = detectGpuTier({ rendererString });
+
+  const sunDirection = new THREE.Vector3(36, 54, 26);
+  const skyDome = createAtmosphericSkyDome({ radius: 260, sunDirection });
+  scene.add(skyDome.mesh);
+
+  // Real-time procedural PMREM fallback while Poly Haven daylight HDRI loads
+  const outdoorEnv = createOutdoorEnvironmentTexture(renderer, sunDirection);
+  scene.environment = outdoorEnv.texture;
+  scene.environmentIntensity = 1.05;
+
+  let disposed = false;
+  let hdriEnvTarget: THREE.WebGLRenderTarget | null = null;
+  let hdriReady = false;
+  let vehicleModelReady = false;
+
+  const updateReadyDataset = () => {
+    renderer.domElement.dataset.vehicleModel = vehicleModelReady ? 'audi-q3-rhd' : 'loading';
+    renderer.domElement.dataset.hdriReady = hdriReady ? '1' : '0';
+  };
+  updateReadyDataset();
+
+  const hdrLoader = new HDRLoader();
+  void hdrLoader
+    .loadAsync('/assets/hdri/sky_daylight_1k.hdr')
+    .then((hdrTexture) => {
+      if (disposed) {
+        hdrTexture.dispose();
+        return;
+      }
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      hdriEnvTarget = pmrem.fromEquirectangular(hdrTexture);
+      hdrTexture.dispose();
+      pmrem.dispose();
+      scene.environment = hdriEnvTarget.texture;
+      scene.environmentIntensity = 1.1;
+      hdriReady = true;
+      updateReadyDataset();
+    })
+    .catch((err) => {
+      console.warn('[drive] HDRI load failed, keeping procedural PMREM:', err);
+    });
 
   const yardHandle = buildPartBYardScene(PART_B_YARD_SPEC);
   scene.add(yardHandle.root);
@@ -117,25 +167,32 @@ export function createDrivingScene(
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
 
-  // Bright HK daytime lighting (baked-feel hemisphere + single directional cascade on high tier)
-  const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x334155, 0.95);
+  // 3-Point HK Daylight Rig paired with PMREM IBL
+  const hemiLight = new THREE.HemisphereLight(0xdaf0ff, 0x676f7a, 0.8);
   hemiLight.layers.enable(RENDER_LAYER_MIRROR);
   scene.add(hemiLight);
 
-  const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
-  sunLight.position.set(28, 46, 22);
+  const sunLight = new THREE.DirectionalLight(0xfff5e0, 2.05);
+  sunLight.position.copy(sunDirection);
   sunLight.layers.enable(RENDER_LAYER_MIRROR);
   if (mirrorRig.profile.enableShadows) {
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(1024, 1024);
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.bias = -0.0004;
+    sunLight.shadow.normalBias = 0.02;
     sunLight.shadow.camera.near = 5;
-    sunLight.shadow.camera.far = 140;
+    sunLight.shadow.camera.far = 160;
     sunLight.shadow.camera.left = -58;
     sunLight.shadow.camera.right = 58;
     sunLight.shadow.camera.top = 58;
     sunLight.shadow.camera.bottom = -58;
   }
   scene.add(sunLight);
+
+  const rimFillLight = new THREE.DirectionalLight(0xa3c9ff, 0.44);
+  rimFillLight.position.set(-34, 24, -28);
+  rimFillLight.layers.enable(RENDER_LAYER_MIRROR);
+  scene.add(rimFillLight);
 
   const cameraController = new CockpitCameraController({
     examMode: options?.initialExamMode ?? 'guided',
@@ -156,6 +213,37 @@ export function createDrivingScene(
     vehicleRig.setInteriorMode(cameraController.getState().cameraMode === 'cockpit');
   };
   syncInteriorVisibility();
+
+  let vehicleLoadToken = 0;
+  const swapToAudiQ3Async = (specId: VehicleArchetypeId) => {
+    const token = ++vehicleLoadToken;
+    vehicleModelReady = false;
+    updateReadyDataset();
+    void loadAudiQ3VehicleRig(specId)
+      .then((q3Rig) => {
+        if (disposed || token !== vehicleLoadToken) {
+          q3Rig.dispose();
+          return;
+        }
+        const prevPos = vehicleRig.root.position.clone();
+        const prevQuat = vehicleRig.root.quaternion.clone();
+        scene.remove(vehicleRig.root);
+        vehicleRig.dispose();
+
+        vehicleRig = q3Rig;
+        vehicleRig.root.position.copy(prevPos);
+        vehicleRig.root.quaternion.copy(prevQuat);
+        scene.add(vehicleRig.root);
+        mirrorRig.rebindVehicle(vehicleRig);
+        syncInteriorVisibility();
+        vehicleModelReady = true;
+        updateReadyDataset();
+      })
+      .catch((err) => {
+        console.warn('[drive] Audi Q3 GLB load failed, keeping fallback rig:', err);
+      });
+  };
+  swapToAudiQ3Async(initialVehicleId);
 
   const animate = (nowMs: number) => {
     rafId = requestAnimationFrame(animate);
@@ -186,6 +274,9 @@ export function createDrivingScene(
         handbrakeEngaged: snapshot.handbrakeEngaged,
         signal,
         elapsedSec: (nowMs - bootMs) / 1000,
+        speedKph: snapshot.speedKph,
+        engineRpm: snapshot.engineRpm,
+        gear,
       });
       if (guidedOverlaysActive) {
         guidedOverlayRig.syncToVehicle(
@@ -211,6 +302,7 @@ export function createDrivingScene(
     }
 
     cameraController.applyToCamera(camera, vehicleRig.root, vehicleRig.spec);
+    renderer.domElement.dataset.headYawDeg = String(Math.round(camState.currentGlanceYawDeg));
     renderer.render(scene, camera);
 
     statsAccumMs += dtMs;
@@ -258,6 +350,7 @@ export function createDrivingScene(
       mirrorRig.rebindVehicle(vehicleRig);
       guidedOverlayRig.setVehicleSpec(vehicleRig.spec);
       syncInteriorVisibility();
+      swapToAudiQ3Async(specId);
     },
     setExamMode(mode: ExamMode): CameraMode {
       const nextMode = cameraController.setExamMode(mode);
@@ -275,6 +368,9 @@ export function createDrivingScene(
     },
     setGlance(direction: GlanceDirection) {
       cameraController.setGlance(direction, performance.now());
+    },
+    setHeadLookYawDeg(yawDeg: number) {
+      cameraController.setTargetYawDeg(yawDeg, performance.now());
     },
     getVerifiedGlances() {
       return cameraController.getVerifiedGlances();
@@ -294,12 +390,17 @@ export function createDrivingScene(
       return guidedOverlaysActive;
     },
     dispose() {
+      disposed = true;
+      vehicleLoadToken += 1;
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', handleResize);
       mirrorRig.dispose();
       guidedOverlayRig.dispose();
       vehicleRig.dispose();
       yardHandle.dispose();
+      skyDome.dispose();
+      outdoorEnv.dispose();
+      hdriEnvTarget?.dispose();
       renderer.forceContextLoss();
       renderer.dispose();
       renderer.domElement.remove();

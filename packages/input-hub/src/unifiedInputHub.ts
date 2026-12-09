@@ -40,6 +40,7 @@ export interface DiscreteInputState {
 
 export interface UnifiedInputHubOptions {
   readonly initialTouchSteeringMode?: TouchSteeringMode;
+  readonly initialHandbrake?: boolean;
   readonly gyro?: GyroFilterOptions;
   readonly gamepad?: GamepadAdapterOptions;
   readonly hapticsBridge?: HapticClutchBridge;
@@ -107,7 +108,7 @@ export class UnifiedInputHub {
     if (options?.onDiscreteStateChange) {
       this.onDiscreteStateChange = options.onDiscreteStateChange;
     }
-    this.resetForVehicle(initialVehicleId, false);
+    this.resetForVehicle(initialVehicleId, options?.initialHandbrake ?? false);
   }
 
   getVehicleSpec(): VehicleSpec {
@@ -272,6 +273,10 @@ export class UnifiedInputHub {
     return this.gyroFilter.update(rawTiltDeg, dtSec, gyroRateDegPerSec);
   }
 
+  getWheelSteer(): number {
+    return this.wheelSteer;
+  }
+
   setWheelSteer(normalizedSteer: number, engaged = true): void {
     this.wheelSteer = clamp(normalizedSteer, -1, 1);
     this.wheelEngaged = engaged;
@@ -408,9 +413,12 @@ export class UnifiedInputHub {
       onPulseStarter: () => this.pulseIgnitionStarter(),
     });
 
-    // 2. Step touch steering spring / button integration
+    // 2. Step touch steering smooth spring recentering / button integration
     if (!this.wheelEngaged && Math.abs(this.wheelSteer) > 0) {
-      const springStep = safeDt * 2.8;
+      const springStep = Math.max(
+        Math.abs(this.wheelSteer) * (1 - Math.exp(-safeDt * 7.2)),
+        safeDt * 0.6,
+      );
       if (Math.abs(this.wheelSteer) <= springStep) {
         this.wheelSteer = 0;
       } else {

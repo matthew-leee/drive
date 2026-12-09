@@ -1,5 +1,6 @@
 import {
   PHASE1_VEHICLE_SPECS,
+  type BilingualText,
   type ExamPart,
   type FaultSectionId,
   type PartGradingSummary,
@@ -7,14 +8,15 @@ import {
   type YellowSheetReport,
 } from '@hk-drive/contracts';
 import { getFaultsForVehicleClass } from '@hk-drive/rule-pack-hk-td';
+import type { PartBSpawnPresetId } from '@hk-drive/world-hk/spec';
 import { useEffect, useRef } from 'react';
-import type { BilingualText } from '@hk-drive/contracts';
 import { HK_UI_DICTIONARY, pickText, type AppLocale } from '../i18n/dictionary.js';
 
 export interface YellowSheetSectionItemRow {
   readonly itemId: string;
   readonly tdFormCode: string;
   readonly label: BilingualText;
+  readonly colloquialHint: BilingualText;
   readonly minorCount: number;
   readonly seriousCount: number;
   readonly escalated: boolean;
@@ -47,6 +49,7 @@ export function buildYellowSheetSectionRows(
       itemId: def.itemId,
       tdFormCode: def.tdFormCode,
       label: def.label,
+      colloquialHint: def.colloquialHint,
       minorCount,
       seriousCount,
       escalated,
@@ -88,14 +91,47 @@ function chronologicalEvents(summary: PartGradingSummary | undefined) {
   });
 }
 
+export type YellowSheetBadgeTone = 'in_progress' | 'pass' | 'fail';
+
+/**
+ * Computes semantic status badge tone for the Digital Yellow Sheet (DRV-044 / UX-P0-06):
+ * - `in_progress` (sky blue #0284c7): active drill/exam preview with no serious faults yet
+ * - `pass` (emerald #059669): passed Part B, Part C, or Combined test
+ * - `fail` (crimson #b91c1c): any serious fault or failed part
+ */
+export function getYellowSheetBadgeTone(report: YellowSheetReport): YellowSheetBadgeTone {
+  const hasSeriousFault =
+    (report.partB?.seriousCount ?? 0) > 0 || (report.partC?.seriousCount ?? 0) > 0;
+  if (report.evaluationComplete === false && !hasSeriousFault) {
+    return 'in_progress';
+  }
+  if (
+    report.resultState === 'COMBINED_PASS' ||
+    report.resultState === 'PART_B_PASS' ||
+    report.resultState === 'PART_C_PASS'
+  ) {
+    return 'pass';
+  }
+  return 'fail';
+}
+
 export interface YellowSheetModalProps {
   readonly report: YellowSheetReport;
   readonly locale: AppLocale;
+  readonly nextStationId?: PartBSpawnPresetId | null;
+  readonly onNextStation?: (stationId: PartBSpawnPresetId) => void;
   readonly onClose: () => void;
   readonly onRetry: () => void;
 }
 
-export function YellowSheetModal({ report, locale, onClose, onRetry }: YellowSheetModalProps) {
+export function YellowSheetModal({
+  report,
+  locale,
+  nextStationId = null,
+  onNextStation,
+  onClose,
+  onRetry,
+}: YellowSheetModalProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -120,9 +156,8 @@ export function YellowSheetModal({ report, locale, onClose, onRetry }: YellowShe
   const candidateVehicleLabel = pickText(HK_UI_DICTIONARY.yellowSheet.candidateVehicle, locale);
   const examModeFieldLabel = pickText(HK_UI_DICTIONARY.yellowSheet.examModeLabel, locale);
   const resultCopy = HK_UI_DICTIONARY.examResults[report.resultState];
-  const hasSeriousFault =
-    (report.partB?.seriousCount ?? 0) > 0 || (report.partC?.seriousCount ?? 0) > 0;
-  const isInProgressPreview = report.evaluationComplete === false && !hasSeriousFault;
+  const badgeTone = getYellowSheetBadgeTone(report);
+  const isInProgressPreview = badgeTone === 'in_progress';
   const notEvaluatedText = pickText(HK_UI_DICTIONARY.yellowSheet.notEvaluated, locale);
   const resultBadge = isInProgressPreview
     ? pickText(HK_UI_DICTIONARY.topbar.inProgressBadge, locale)
@@ -147,6 +182,12 @@ export function YellowSheetModal({ report, locale, onClose, onRetry }: YellowShe
   const escalatedText = pickText(HK_UI_DICTIONARY.yellowSheet.escalatedBadge, locale);
   const noFaultsText = pickText(HK_UI_DICTIONARY.yellowSheet.noFaultsInPart, locale);
   const disclaimerText = pickText(report.disclaimer, locale);
+  const instructorTipBadge = pickText(HK_UI_DICTIONARY.yellowSheet.instructorTipBadge, locale);
+
+  // Collect deduplicated faulted items so we can surface immediate HK instructor coaching tips
+  const faultedTips = [...partBRows, ...partCRows]
+    .flatMap((section) => section.items)
+    .filter((item) => item.minorCount > 0 || item.seriousCount > 0);
 
   const renderPartTable = (
     title: string,
@@ -177,27 +218,38 @@ export function YellowSheetModal({ report, locale, onClose, onRetry }: YellowShe
             <tbody>
               {rows.map((row) => {
                 const sectionLabel = pickText(HK_UI_DICTIONARY.faultSections[row.section], locale);
-                const itemRows = row.items.map((item) => (
-                  <tr key={item.itemId}>
-                    <td className="ys-code">{item.tdFormCode}</td>
-                    <td className="ys-item">
-                      {pickText(item.label, locale)}
-                      {item.escalated ? (
-                        <span className="ys-escalated-badge">{escalatedText}</span>
-                      ) : null}
-                    </td>
-                    <td className="ys-minor-cell">
-                      {item.minorCount > 0
-                        ? item.escalated
-                          ? `${item.minorCount} →`
-                          : `✗ ${item.minorCount}`
-                        : '—'}
-                    </td>
-                    <td className="ys-serious-cell">
-                      {item.seriousCount > 0 ? `✗ ${item.seriousCount}` : '—'}
-                    </td>
-                  </tr>
-                ));
+                const itemRows = row.items.map((item) => {
+                  const hasFault = item.minorCount > 0 || item.seriousCount > 0;
+                  return (
+                    <tr key={item.itemId} className={hasFault ? 'ys-row-faulted' : undefined}>
+                      <td className="ys-code">{item.tdFormCode}</td>
+                      <td className="ys-item">
+                        <div>
+                          {pickText(item.label, locale)}
+                          {item.escalated ? (
+                            <span className="ys-escalated-badge">{escalatedText}</span>
+                          ) : null}
+                        </div>
+                        {hasFault ? (
+                          <div className="ys-instructor-tip">
+                            <span className="ys-instructor-tip-badge">{instructorTipBadge}</span>
+                            <span>{pickText(item.colloquialHint, locale)}</span>
+                          </div>
+                        ) : null}
+                      </td>
+                      <td className="ys-minor-cell">
+                        {item.minorCount > 0
+                          ? item.escalated
+                            ? `${item.minorCount} →`
+                            : `✗ ${item.minorCount}`
+                          : '—'}
+                      </td>
+                      <td className="ys-serious-cell">
+                        {item.seriousCount > 0 ? `✗ ${item.seriousCount}` : '—'}
+                      </td>
+                    </tr>
+                  );
+                });
                 return [
                   <tr key={`section-${row.section}`} className="ys-section-row">
                     <td colSpan={4}>{sectionLabel}</td>
@@ -293,10 +345,13 @@ export function YellowSheetModal({ report, locale, onClose, onRetry }: YellowShe
           </div>
         </div>
 
-        <div className="ys-disclaimer">{disclaimerText}</div>
-
         <div className="ys-result-banner">
-          <span className="ys-result-badge">{resultBadge}</span>
+          <span
+            className={`ys-result-badge ys-result-badge-${badgeTone}`}
+            data-status-tone={badgeTone}
+          >
+            {resultBadge}
+          </span>
           <p className="ys-result-summary">{resultSummary}</p>
           {showRetainedNote ? (
             <p className="ys-retained-note">
@@ -306,6 +361,21 @@ export function YellowSheetModal({ report, locale, onClose, onRetry }: YellowShe
         </div>
 
         <div className="ys-scroll">
+          {faultedTips.length > 0 ? (
+            <section className="ys-tips-summary" aria-label={pickText(HK_UI_DICTIONARY.yellowSheet.instructorSummaryTitle, locale)}>
+              <h3 className="ys-tips-summary-title">
+                {pickText(HK_UI_DICTIONARY.yellowSheet.instructorSummaryTitle, locale)}
+              </h3>
+              <ul className="ys-tips-summary-list">
+                {faultedTips.map((item) => (
+                  <li key={`tip-${item.itemId}`} className="ys-tips-summary-item">
+                    <span className="ys-tips-code">{item.tdFormCode}</span>
+                    <span>{pickText(item.colloquialHint, locale)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           {renderPartTable(
             pickText(HK_UI_DICTIONARY.yellowSheet.partBTitle, locale),
             partBRows,
@@ -325,10 +395,26 @@ export function YellowSheetModal({ report, locale, onClose, onRetry }: YellowShe
           {report.partC ? renderEvents(pickText(HK_UI_DICTIONARY.yellowSheet.partCTitle, locale), partCEvents) : null}
         </div>
 
+        <div className="ys-disclaimer" title={disclaimerText}>
+          {disclaimerText}
+        </div>
+
         <div className="ys-footer">
           <button type="button" className="ys-retry-btn" onClick={onRetry}>
             {pickText(HK_UI_DICTIONARY.yellowSheet.retryDrillBtn, locale)}
           </button>
+          {nextStationId && onNextStation ? (
+            <button
+              type="button"
+              className={`ys-next-btn${badgeTone === 'pass' ? ' ys-next-btn-primary' : ''}`}
+              data-next-station={nextStationId}
+              onClick={() => onNextStation(nextStationId)}
+            >
+              {pickText(HK_UI_DICTIONARY.yellowSheet.nextStationPrefix, locale)}
+              {locale === 'zhHK' ? '：' : ': '}
+              {pickText(HK_UI_DICTIONARY.stations[nextStationId], locale)} →
+            </button>
+          ) : null}
           <button type="button" className="ys-close-btn" onClick={onClose}>
             {pickText(HK_UI_DICTIONARY.yellowSheet.closeBtn, locale)}
           </button>

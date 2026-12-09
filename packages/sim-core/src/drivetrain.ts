@@ -9,6 +9,15 @@ import type { GearPosition, VehicleSpec } from '@hk-drive/contracts';
 export const CLUTCH_FREE_PLAY_END = 0.25;
 export const CLUTCH_BITE_ZONE_END = 0.65;
 
+/**
+ * HK Part B parking-grade reverse speed tuning (DRV-042 / UX-P0-02):
+ * - Fine feathering band (~2–5 km/h over first ~1.2s of throttle, ~3.5–5.5 km/h at 2s)
+ * - Soft 12 km/h reverse speed cap so learners can inch into S-bay / L-bay accurately.
+ */
+export const REVERSE_SOFT_CAP_KPH = 12.0;
+export const REVERSE_SOFT_CAP_MPS = REVERSE_SOFT_CAP_KPH / 3.6;
+export const REVERSE_CREEP_TARGET_MPS = 1.02; // ~3.67 km/h gentle parking idle creep
+
 const MANUAL_GEAR_RATIOS: Readonly<Record<string, number>> = {
   R: -3.4,
   N: 0,
@@ -30,6 +39,8 @@ export interface DrivetrainState {
   clutchEngagement: number;
   clutchBiteIntensity: number;
   lowRpmStallTimerSec: number;
+  /** Accumulated continuous reverse throttle hold duration (s) for progressive parking crawl. */
+  reverseThrottleHoldSec: number;
 }
 
 export interface DrivetrainInput {
@@ -64,6 +75,7 @@ export function createInitialDrivetrainState(spec: VehicleSpec): DrivetrainState
     clutchEngagement: spec.transmission === 'auto' ? 1 : 0,
     clutchBiteIntensity: 0,
     lowRpmStallTimerSec: 0,
+    reverseThrottleHoldSec: 0,
   };
 }
 
@@ -133,6 +145,7 @@ function stepAutoDrivetrain(
         clutchEngagement: 1,
         clutchBiteIntensity: 0,
         lowRpmStallTimerSec: 0,
+        reverseThrottleHoldSec: 0,
       },
       driveForceN: 0,
       parkHoldActive: true,
@@ -151,6 +164,7 @@ function stepAutoDrivetrain(
         clutchEngagement: 0,
         clutchBiteIntensity: 0,
         lowRpmStallTimerSec: 0,
+        reverseThrottleHoldSec: 0,
       },
       driveForceN: 0,
       parkHoldActive: false,
@@ -160,27 +174,65 @@ function stepAutoDrivetrain(
 
   const dir = gear === 'R' ? -1 : 1;
   const speedInGearDir = forwardSpeedMps * dir;
-  const maxGearSpeedMps = gear === 'R' ? 6.5 : 18.0; // ~23 km/h reverse, ~65 km/h forward
-
-  // Smooth torque-converter creep on brake release (ARCHITECTURE.md §4.1)
-  const creepTargetSpeedMps = 1.9; // ~6.8 km/h smooth idle creep
   const creepSuppress = clamp(1 - brake * 1.4, 0, 1) * (handbrake ? 0.15 : 1);
-  const creepSpeedTaper = clamp(1 - speedInGearDir / creepTargetSpeedMps, 0, 1);
-  // Creep produces ~0.12g on flat ground: creeps smoothly on flat, holds lightly against gentle slopes
-  const creepForceMag =
-    spec.hasCreepTorque ? spec.massKg * GRAVITY_MPS2 * 0.125 * creepSuppress * creepSpeedTaper : 0;
 
-  // Throttle drive force with smooth speed governor
-  const speedHeadroom = clamp(1 - Math.max(0, speedInGearDir) / maxGearSpeedMps, 0, 1);
-  const throttleForceMag = maxDriveForce * throttle * (0.25 + 0.75 * speedHeadroom);
+  let driveForceN: number;
+  let nextReverseHoldSec = 0;
+  let throttleRpmGain = 2600;
 
-  const driveForceN = dir * (creepForceMag + throttleForceMag);
+  if (gear === 'R') {
+    // HK parking-grade progressive reverse crawl (DRV-042):
+    // - Gentle torque-converter creep (~2.8–3.5 km/h at 0 throttle)
+    // - Progressive fine feathering band (~2–5 km/h over first ~1.2s, ~4.5 km/h after 2s full throttle)
+    // - Soft 12 km/h reverse speed cap so learners can inch into S-bay / L-bay accurately.
+    const reverseThrottleActive = throttle >= 0.05 && !handbrake && brake < 0.2;
+    nextReverseHoldSec = reverseThrottleActive
+      ? Math.min(6.0, prev.reverseThrottleHoldSec + dtSec)
+      : Math.max(0, prev.reverseThrottleHoldSec - dtSec * 3.0);
+
+    const creepSpeedTaper = clamp(1 - speedInGearDir / REVERSE_CREEP_TARGET_MPS, 0, 1);
+    const creepForceMag = spec.hasCreepTorque
+      ? spec.massKg * GRAVITY_MPS2 * 0.05 * creepSuppress * creepSpeedTaper
+      : 0;
+
+    const targetReverseMps =
+      REVERSE_CREEP_TARGET_MPS +
+      (REVERSE_SOFT_CAP_MPS - REVERSE_CREEP_TARGET_MPS) * Math.pow(throttle, 0.85);
+    const crawlRamp = 0.30 + 0.70 * smoothstep01((nextReverseHoldSec - 0.85) / 2.2);
+    const reversePeakForce = spec.massKg * GRAVITY_MPS2 * (0.068 + 0.105 * throttle);
+    const governorBand = clamp((targetReverseMps - Math.max(0, speedInGearDir)) / 0.85, 0, 1);
+    const throttleForceMag =
+      throttle > 0.005 ? reversePeakForce * crawlRamp * governorBand * (handbrake ? 0.2 : 1) : 0;
+    const overspeedDrag =
+      speedInGearDir > REVERSE_SOFT_CAP_MPS
+        ? spec.massKg * 2.5 * (speedInGearDir - REVERSE_SOFT_CAP_MPS)
+        : 0;
+
+    driveForceN = dir * (creepForceMag + throttleForceMag - overspeedDrag);
+    throttleRpmGain = 1450;
+  } else {
+    const maxGearSpeedMps = 18.0; // ~65 km/h forward
+
+    // Smooth torque-converter creep on brake release (ARCHITECTURE.md §4.1)
+    const creepTargetSpeedMps = 1.9; // ~6.8 km/h smooth idle creep
+    const creepSpeedTaper = clamp(1 - speedInGearDir / creepTargetSpeedMps, 0, 1);
+    // Creep produces ~0.12g on flat ground: creeps smoothly on flat, holds lightly against gentle slopes
+    const creepForceMag = spec.hasCreepTorque
+      ? spec.massKg * GRAVITY_MPS2 * 0.125 * creepSuppress * creepSpeedTaper
+      : 0;
+
+    // Throttle drive force with smooth speed governor
+    const speedHeadroom = clamp(1 - Math.max(0, speedInGearDir) / maxGearSpeedMps, 0, 1);
+    const throttleForceMag = maxDriveForce * throttle * (0.25 + 0.75 * speedHeadroom);
+
+    driveForceN = dir * (creepForceMag + throttleForceMag);
+  }
 
   // Realistic automatic RPM curve (never stalls)
   const speedRpm = Math.abs(forwardSpeedMps) * 185;
   const loadRpm = Math.max(0, slopeGradeRatio * dir) * 550 * throttle;
   const targetRpm = clamp(
-    spec.idleRpm + throttle * 2600 + speedRpm + loadRpm,
+    spec.idleRpm + throttle * throttleRpmGain + speedRpm + loadRpm,
     spec.idleRpm,
     spec.redlineRpm,
   );
@@ -194,6 +246,7 @@ function stepAutoDrivetrain(
       clutchEngagement: 1,
       clutchBiteIntensity: 0,
       lowRpmStallTimerSec: 0,
+      reverseThrottleHoldSec: nextReverseHoldSec,
     },
     driveForceN,
     parkHoldActive: false,
@@ -230,6 +283,7 @@ function stepManualDrivetrain(
           clutchEngagement: e,
           clutchBiteIntensity: 0,
           lowRpmStallTimerSec: 0,
+          reverseThrottleHoldSec: 0,
         },
         driveForceN: 0,
         parkHoldActive: false,
@@ -251,6 +305,7 @@ function stepManualDrivetrain(
         clutchEngagement: e,
         clutchBiteIntensity: 0,
         lowRpmStallTimerSec: prev.lowRpmStallTimerSec,
+        reverseThrottleHoldSec: 0,
       },
       driveForceN: stallDrag,
       parkHoldActive: false,
@@ -276,6 +331,7 @@ function stepManualDrivetrain(
         clutchEngagement: e,
         clutchBiteIntensity: 0,
         lowRpmStallTimerSec: 0,
+        reverseThrottleHoldSec: 0,
       },
       driveForceN: 0,
       parkHoldActive: false,
@@ -306,16 +362,22 @@ function stepManualDrivetrain(
   // Base 1st-gear tractive force (~0.66g peak) scaled by mass so both sedan_1 (1310kg) and
   // van_2 (1850kg) hold at the bite point (吊極力子) and pull cleanly up the 15% slope (0.148g)
   const baseFirstGearForce = spec.massKg * GRAVITY_MPS2 * 0.66;
-  const gearTorqueScale = absGearRatio / 3.6;
+  const isReverse = gear === 'R';
+  const gearTorqueScale = isReverse ? 0.5 : absGearRatio / 3.6;
 
   // At idle (throttle = 0), idle torque (~34% of peak) balances the 15% slope right around
   // the upper bite point (e ≈ 0.55) while light throttle (0.25-0.35) climbs smoothly;
   // dumping full clutch (e > 0.65) with zero throttle stalls the engine!
   const engineOutputFactor = (0.34 + 0.66 * throttle) * torqueBand;
-  const maxWheelSpeedForGear =
+  const rawMaxWheelSpeed =
     ((spec.redlineRpm / 60) * (2 * Math.PI * NOMINAL_WHEEL_RADIUS_M)) / totalRatio;
+  const maxWheelSpeedForGear = isReverse
+    ? Math.min(rawMaxWheelSpeed, REVERSE_SOFT_CAP_MPS)
+    : rawMaxWheelSpeed;
   const speedInGearDir = forwardSpeedMps * gearDir;
-  const revLimiterScale = clamp(1 - Math.max(0, speedInGearDir - maxWheelSpeedForGear * 0.85) / 2.5, 0, 1);
+  const revLimiterScale = isReverse
+    ? clamp(1 - Math.max(0, speedInGearDir) / REVERSE_SOFT_CAP_MPS, 0, 1)
+    : clamp(1 - Math.max(0, speedInGearDir - maxWheelSpeedForGear * 0.85) / 2.5, 0, 1);
 
   // Engine braking when coasting faster than idle wheel speed with throttle closed
   const idleWheelSpeed =
@@ -390,6 +452,7 @@ function stepManualDrivetrain(
         clutchEngagement: e,
         clutchBiteIntensity: 0,
         lowRpmStallTimerSec,
+        reverseThrottleHoldSec: 0,
       },
       driveForceN: 0,
       parkHoldActive: false,
@@ -428,6 +491,7 @@ function stepManualDrivetrain(
       clutchEngagement: e,
       clutchBiteIntensity: biteIntensity,
       lowRpmStallTimerSec,
+      reverseThrottleHoldSec: 0,
     },
     driveForceN,
     parkHoldActive: false,

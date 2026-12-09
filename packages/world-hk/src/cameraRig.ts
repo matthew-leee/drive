@@ -29,6 +29,9 @@ export function resolveAllowedCameraMode(requested: CameraMode, examMode: ExamMo
 
 export const BLIND_SPOT_GLANCE_DEG = 120;
 export const BLIND_SPOT_GLANCE_RAD = (BLIND_SPOT_GLANCE_DEG * Math.PI) / 180;
+export const MAX_HEAD_LOOK_DEG = 125;
+export const LEFT_WING_MIRROR_YAW_DEG = 64;
+export const RIGHT_WING_MIRROR_YAW_DEG = -42;
 export const GLANCE_VERIFIED_THRESHOLD_DEG = 95;
 export const GLANCE_VERIFIED_MIN_HOLD_MS = 180;
 
@@ -56,6 +59,7 @@ export class CockpitCameraController {
   private examMode: ExamMode;
   private cameraMode: CameraMode;
   private targetGlance: GlanceDirection = 'center';
+  private freeLookYawRad = 0;
   private currentYawRad = 0;
   private activeGlance: ActiveGlanceTracker | null = null;
   private readonly verifiedHistory: GlanceObservationEvent[] = [];
@@ -112,6 +116,25 @@ export class CockpitCameraController {
     }
   }
 
+  /**
+   * Sets continuous cockpit head-look yaw in degrees (+left, -right, clamped to ±125°).
+   * Allows learners to drag smoothly to the real 3D Left Wing Mirror (~+64°) or backseat window (~+120°),
+   * and quick-swipe back to 0° center.
+   */
+  setTargetYawDeg(yawDeg: number, nowMs: number): void {
+    const clampedDeg = Math.max(-MAX_HEAD_LOOK_DEG, Math.min(MAX_HEAD_LOOK_DEG, yawDeg));
+    this.freeLookYawRad = (clampedDeg * Math.PI) / 180;
+    if (Math.abs(clampedDeg) < 1 && this.targetGlance === 'center' && this.activeGlance) {
+      this.finalizeActiveGlance(nowMs);
+    }
+  }
+
+  getTargetYawDeg(): number {
+    if (this.targetGlance === 'left') return BLIND_SPOT_GLANCE_DEG;
+    if (this.targetGlance === 'right') return -BLIND_SPOT_GLANCE_DEG;
+    return (this.freeLookYawRad * 180) / Math.PI;
+  }
+
   private finalizeActiveGlance(nowMs: number): void {
     if (!this.activeGlance) {
       return;
@@ -145,25 +168,46 @@ export class CockpitCameraController {
   }
 
   /**
-   * Advances smooth 120° blind-spot glance interpolation and threshold tracking.
+   * Advances smooth cockpit head-look / 120° blind-spot interpolation and threshold tracking.
    */
   stepGlance(dtSec: number, nowMs: number): number {
-    // Canonical right-handed +Y CCW: left glance = +120 deg, right glance = -120 deg
+    // Canonical right-handed +Y CCW: left = +deg, right = -deg
     const targetRad =
       this.targetGlance === 'left'
         ? BLIND_SPOT_GLANCE_RAD
         : this.targetGlance === 'right'
           ? -BLIND_SPOT_GLANCE_RAD
-          : 0;
+          : this.freeLookYawRad;
 
     // Fast, smooth exponential damping (~65 ms time constant -> reaches 95° in ~105 ms)
     const alpha = 1 - Math.exp(-Math.max(dtSec, 0) / 0.065);
     this.currentYawRad += (targetRad - this.currentYawRad) * alpha;
 
-    const absDeg = Math.abs((this.currentYawRad * 180) / Math.PI);
+    const signedDeg = (this.currentYawRad * 180) / Math.PI;
+    const absDeg = Math.abs(signedDeg);
+
+    // Track continuous drag-to-look blind-spot checks symmetrically with discrete glances
+    if (this.targetGlance === 'center') {
+      if (absDeg >= 25) {
+        const dir: Exclude<GlanceDirection, 'center'> = signedDeg > 0 ? 'left' : 'right';
+        if (this.activeGlance && this.activeGlance.direction !== dir) {
+          this.finalizeActiveGlance(nowMs);
+        }
+        if (!this.activeGlance) {
+          this.activeGlance = {
+            direction: dir,
+            startedAtMs: nowMs,
+            reachedThresholdAtMs: null,
+            peakYawDeg: absDeg,
+          };
+        }
+      } else if (absDeg < 15 && this.activeGlance) {
+        this.finalizeActiveGlance(nowMs);
+      }
+    }
+
     if (this.activeGlance) {
       // Track peak yaw only when rotated in the intended direction
-      const signedDeg = (this.currentYawRad * 180) / Math.PI;
       const matchesDir =
         (this.activeGlance.direction === 'left' && signedDeg > 0) ||
         (this.activeGlance.direction === 'right' && signedDeg < 0);
@@ -196,18 +240,22 @@ export class CockpitCameraController {
 
     if (this.cameraMode === 'cockpit') {
       const eye = spec.driverEyeOffsetLocal;
-      // Subtle lateral head lean when glancing over shoulder to clear the B-pillar
-      const glanceFrac = this.currentYawRad / BLIND_SPOT_GLANCE_RAD; // -1..+1
-      const leanX = -glanceFrac * 0.08;
-      const leanZ = -Math.abs(glanceFrac) * 0.05;
+      // Natural automotive seat pullback (+0.12m) at 0° forward, plus realistic torso lean
+      // toward the center console when looking left so the real OEM 3D left wing mirror is
+      // clear and unobstructed past the passenger A-pillar.
+      const leftMirrorRad = (LEFT_WING_MIRROR_YAW_DEG * Math.PI) / 180;
+      const leftLeanFrac = Math.min(1, Math.max(0, this.currentYawRad / leftMirrorRad));
+      const rightLeanFrac = Math.min(1, Math.max(0, -this.currentYawRad / BLIND_SPOT_GLANCE_RAD));
+      const leanX = -leftLeanFrac * 0.14 + rightLeanFrac * 0.08;
+      const leanZ = 0.12 - Math.max(leftLeanFrac, rightLeanFrac) * 0.08;
 
       this.tmpEye.set(eye.x + leanX, eye.y, eye.z + leanZ).applyMatrix4(vehicleRoot.matrixWorld);
 
-      // Look direction rotated by currentYawRad around local +Y from forward (-Z)
+      // Look direction rotated by currentYawRad around local +Y from forward (-Z), slight natural downward pitch
       const localLookX = -Math.sin(this.currentYawRad) * 10;
       const localLookZ = -Math.cos(this.currentYawRad) * 10;
       this.tmpLook
-        .set(eye.x + leanX + localLookX, eye.y - 0.35, eye.z + leanZ + localLookZ)
+        .set(eye.x + leanX + localLookX, eye.y - 0.72, eye.z + leanZ + localLookZ)
         .applyMatrix4(vehicleRoot.matrixWorld);
 
       this.tmpUp.set(0, 1, 0).applyQuaternion(this.tmpQuat);
@@ -219,9 +267,9 @@ export class CockpitCameraController {
 
     if (this.cameraMode === 'chase') {
       this.tmpEye
-        .set(0, spec.heightM + 1.85, spec.lengthM * 0.5 + 4.8)
+        .set(0, spec.heightM + 1.42, spec.lengthM * 0.5 + 4.15)
         .applyMatrix4(vehicleRoot.matrixWorld);
-      this.tmpLook.set(0, spec.heightM * 0.65, -2.5).applyMatrix4(vehicleRoot.matrixWorld);
+      this.tmpLook.set(0, spec.heightM * 0.62, -2.5).applyMatrix4(vehicleRoot.matrixWorld);
       camera.position.copy(this.tmpEye);
       camera.up.set(0, 1, 0);
       camera.lookAt(this.tmpLook);

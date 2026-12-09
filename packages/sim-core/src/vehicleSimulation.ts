@@ -301,7 +301,8 @@ export class VehicleSimulation {
     const throttle = ctrl ? Math.max(0, Math.min(1, ctrl.throttle)) : 0;
     const brake = ctrl ? Math.max(0, Math.min(1, ctrl.brake)) : 0;
     const clutch = ctrl ? Math.max(0, Math.min(1, ctrl.clutch)) : this.spec.transmission === 'auto' ? 1 : 0;
-    const handbrake = ctrl?.handbrake ?? false;
+    // Default handbrake ON before the first ControlFrame arrives so fresh spawns & resets never creep
+    const handbrake = ctrl?.handbrake ?? true;
     const requestedGear: GearPosition = ctrl?.gear ?? this.drivetrain.gear;
     const starterNow = ctrl?.ignitionStarter ?? false;
     const starterEdge = starterNow && !this.lastStarterPressed;

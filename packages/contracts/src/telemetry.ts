@@ -182,6 +182,7 @@ export type PhysicsWorkerRequest =
       readonly resetEpoch?: number;
     }
   | { readonly type: 'control'; readonly frame: ControlFrame }
+  | { readonly type: 'set_paused'; readonly paused: boolean }
   | { readonly type: 'reset'; readonly spawn?: SpawnPose; readonly resetEpoch?: number }
   | { readonly type: 'stop' };
 

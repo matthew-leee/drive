@@ -224,8 +224,8 @@ export class MirrorRenderRig {
       });
 
     const createMirrorCamera = (fovDeg: number) => {
-      const cam = new THREE.PerspectiveCamera(fovDeg, aspect, 0.15, 110);
-      // STRICT MIRROR CULLING LAYER: render ONLY road, markings, cones, kerbs, railings, vehicles
+      const cam = new THREE.PerspectiveCamera(fovDeg, aspect, 0.15, 300);
+      // STRICT MIRROR CULLING LAYER: render ONLY road, markings, cones, kerbs, railings, vehicles, sky dome
       cam.layers.set(RENDER_LAYER_MIRROR);
       return cam;
     };

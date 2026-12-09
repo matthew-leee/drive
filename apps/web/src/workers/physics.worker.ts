@@ -26,6 +26,7 @@ let latestControl: Extract<PhysicsWorkerRequest, { readonly type: 'control' }>['
   null;
 /** Latches one-shot ignitionStarter pulses until consumed by a physics step so rapid control updates cannot drop a starter press. */
 let pendingIgnitionStarter = false;
+let isPaused = false;
 
 function buildControlWithStarter(
   frame: Extract<PhysicsWorkerRequest, { readonly type: 'control' }>['frame'],
@@ -66,6 +67,11 @@ function startLoop(): void {
       return;
     }
     const nowMs = performance.now();
+    if (isPaused) {
+      lastLoopMs = nowMs;
+      accumulatorSec = 0;
+      return;
+    }
     const dtSec = Math.min(Math.max((nowMs - lastLoopMs) / 1000, 0), MAX_FRAME_DELTA_SEC);
     lastLoopMs = nowMs;
     accumulatorSec += dtSec;
@@ -179,6 +185,11 @@ workerScope.onmessage = (event: MessageEvent<PhysicsWorkerRequest>) => {
       }
       latestControl = buildControlWithStarter(msg.frame, pendingIgnitionStarter);
       sim?.applyControl(latestControl);
+      break;
+    case 'set_paused':
+      isPaused = msg.paused;
+      accumulatorSec = 0;
+      lastLoopMs = performance.now();
       break;
     case 'reset':
       currentResetEpoch = msg.resetEpoch ?? currentResetEpoch + 1;

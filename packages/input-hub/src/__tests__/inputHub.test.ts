@@ -5,11 +5,15 @@ import {
 } from '@hk-drive/contracts';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  CumulativeWheelTracker,
   DEFAULT_GYRO_CUTOFF_HZ,
   GyroLowPassFilter,
   UnifiedInputHub,
+  WHEEL_CENTER_DEADZONE_PX,
+  WHEEL_MAX_LOCK_DEG,
   WebFallbackHapticBridge,
   extractLandscapeTiltDeg,
+  wrapToPi,
   type GamepadSnapshot,
 } from '../index.js';
 
@@ -240,5 +244,70 @@ describe('DRV-006: UnifiedInputHub Multi-Source Normalization & Latching', () =>
     expect(vibrateMock).toHaveBeenCalledTimes(6);
     webBridge.dispatch(cmd(65)); // accepted (>= 45 ms)
     expect(vibrateMock).toHaveBeenCalledTimes(7);
+  });
+
+  it('DRV-041: CumulativeWheelTracker accumulates ±540° across 6 oclock seam with <5°/step monotonicity and 14px center deadzone', () => {
+    expect(WHEEL_MAX_LOCK_DEG).toBe(540);
+    expect(WHEEL_CENTER_DEADZONE_PX).toBe(14);
+    expect(wrapToPi(Math.PI + 0.1)).toBeCloseTo(-Math.PI + 0.1, 6);
+    expect(wrapToPi(-Math.PI - 0.1)).toBeCloseTo(Math.PI - 0.1, 6);
+
+    const tracker = new CumulativeWheelTracker();
+    const cx = 100;
+    const cy = 100;
+    const radius = 48;
+
+    // 1. Touch inside 14px deadzone produces zero jump
+    const dzStart = tracker.beginDrag(1, cx + 4, cy - 3, cx, cy, 0);
+    expect(dzStart.inDeadzone).toBe(true);
+    expect(dzStart.wheelDeg).toBe(0);
+    const dzMove = tracker.moveDrag(1, cx - 5, cy + 5);
+    expect(dzMove?.inDeadzone).toBe(true);
+    expect(dzMove?.wheelDeg).toBe(0);
+
+    // Exiting deadzone anchors cleanly with zero snap
+    const exitDz = tracker.moveDrag(1, cx, cy - radius); // 12 o'clock (0°)
+    expect(exitDz?.inDeadzone).toBe(false);
+    expect(exitDz?.wheelDeg).toBe(0);
+
+    // 2. Drag continuously clockwise for 1.6 full turns (576°) in 3° increments, crossing 6 o'clock twice!
+    let prevDeg = 0;
+    let maxStepDeg = 0;
+    for (let deg = 3; deg <= 576; deg += 3) {
+      const rad = (deg * Math.PI) / 180;
+      const x = cx + Math.sin(rad) * radius;
+      const y = cy - Math.cos(rad) * radius;
+      const update = tracker.moveDrag(1, x, y);
+      expect(update).not.toBeNull();
+      const curDeg = update!.wheelDeg;
+      // Strictly monotonic non-decreasing (clamps smoothly at +540°)
+      expect(curDeg).toBeGreaterThanOrEqual(prevDeg - 1e-6);
+      maxStepDeg = Math.max(maxStepDeg, Math.abs(curDeg - prevDeg));
+      prevDeg = curDeg;
+    }
+    expect(maxStepDeg).toBeLessThan(5);
+    expect(tracker.getWheelDeg()).toBeCloseTo(540, 3);
+    expect(tracker.getNormalizedSteer()).toBeCloseTo(1, 5);
+
+    // 3. Reverse counter-clockwise across 6 o'clock seam all the way to -540° (3 full turns = 1080°)
+    for (let deg = 573; deg >= -540; deg -= 3) {
+      const rad = (deg * Math.PI) / 180;
+      const x = cx + Math.sin(rad) * radius;
+      const y = cy - Math.cos(rad) * radius;
+      const update = tracker.moveDrag(1, x, y);
+      expect(update).not.toBeNull();
+      const curDeg = update!.wheelDeg;
+      expect(curDeg).toBeLessThanOrEqual(prevDeg + 1e-6);
+      expect(Math.abs(curDeg - prevDeg)).toBeLessThan(5);
+      prevDeg = curDeg;
+    }
+    expect(tracker.getWheelDeg()).toBeCloseTo(-540, 3);
+    expect(tracker.getNormalizedSteer()).toBeCloseTo(-1, 5);
+
+    // 4. Re-grabbing mid-return preserves current normalized steer with zero snap
+    tracker.endDrag(1);
+    const regrab = tracker.beginDrag(2, cx + radius, cy, cx, cy, -0.5);
+    expect(regrab.wheelDeg).toBeCloseTo(-270, 3);
+    expect(regrab.normalizedSteer).toBeCloseTo(-0.5, 5);
   });
 });

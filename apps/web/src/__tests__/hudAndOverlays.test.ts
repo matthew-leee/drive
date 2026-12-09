@@ -2,6 +2,18 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { isDebugModeEnabled } from '../hud/debugMode.js';
+import { computeGuidedStepCoach, getNextPartBStation } from '../hud/guidedCoach.js';
+import {
+  HEAD_DRAG_DEG_PER_PX,
+  HEAD_MAX_YAW_DEG,
+  HeadDragController,
+} from '../hud/headDragController.js';
+import {
+  detectDefaultTouchHud,
+  resolveTouchHudVisible,
+  shouldShowPortraitGuard,
+} from '../hud/viewportPolicy.js';
 import {
   HUD_LAYOUT_STORAGE_KEY,
   areGuidedOverlaysAllowed,
@@ -261,12 +273,221 @@ describe('DRV-007: computeAckermannTrajectoryPoints', () => {
   });
 });
 
-describe('DRV-007: Setup popover pointer-events regression guard', () => {
-  it('explicitly restores pointer-events: auto on .sim-setup-popover under pointer-events: none .sim-topbar', () => {
+describe('DRV-045: Setup modal & Portrait Guard pointer-events regression guard', () => {
+  it('explicitly enables pointer-events: auto on .sim-setup-modal and .sim-portrait-guard', () => {
     const cssPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'styles.css');
     const css = readFileSync(cssPath, 'utf8');
-    const match = css.match(/\.sim-setup-popover\s*\{([^}]+)\}/);
-    expect(match).not.toBeNull();
-    expect(match?.[1]).toMatch(/pointer-events:\s*auto/);
+    const setupMatch = css.match(/\.sim-setup-modal\s*\{([^}]+)\}/);
+    expect(setupMatch).not.toBeNull();
+    expect(setupMatch?.[1]).toMatch(/pointer-events:\s*auto/);
+
+    const guardMatch = css.match(/\.sim-portrait-guard\s*\{([^}]+)\}/);
+    expect(guardMatch).not.toBeNull();
+    expect(guardMatch?.[1]).toMatch(/pointer-events:\s*auto/);
+  });
+});
+
+describe('DRV-045: Portrait-to-Landscape Orientation Guard policy', () => {
+  it('triggers strictly on narrow portrait viewports (width < 520 && height > width) unless dismissed', () => {
+    expect(shouldShowPortraitGuard(390, 844, false)).toBe(true);
+    expect(shouldShowPortraitGuard(414, 896, false)).toBe(true);
+    expect(shouldShowPortraitGuard(390, 844, true)).toBe(false);
+    expect(shouldShowPortraitGuard(844, 390, false)).toBe(false);
+    expect(shouldShowPortraitGuard(1280, 720, false)).toBe(false);
+    expect(shouldShowPortraitGuard(1368, 912, false)).toBe(false);
+    expect(shouldShowPortraitGuard(768, 1024, false)).toBe(false);
+  });
+});
+
+describe('DRV-046: Adaptive Desktop vs. Sculpted Touch HUD policy', () => {
+  it('auto-hides touch controls on fine-pointer desktop and shows them on coarse touch or mobile viewports', () => {
+    expect(
+      detectDefaultTouchHud({ width: 1280, height: 720, coarsePointer: false, maxTouchPoints: 0 }),
+    ).toBe(false);
+    expect(
+      detectDefaultTouchHud({ width: 1368, height: 912, coarsePointer: false, maxTouchPoints: 0 }),
+    ).toBe(false);
+    expect(
+      detectDefaultTouchHud({ width: 844, height: 390, coarsePointer: false, maxTouchPoints: 0 }),
+    ).toBe(true);
+    expect(
+      detectDefaultTouchHud({ width: 390, height: 844, coarsePointer: true, maxTouchPoints: 5 }),
+    ).toBe(true);
+    expect(
+      detectDefaultTouchHud({ width: 1280, height: 720, coarsePointer: true, maxTouchPoints: 5 }),
+    ).toBe(true);
+  });
+
+  it('respects explicit user Show/Hide override over Auto detection', () => {
+    const desktop = { width: 1280, height: 720, coarsePointer: false, maxTouchPoints: 0 };
+    const mobile = { width: 844, height: 390, coarsePointer: true, maxTouchPoints: 5 };
+    expect(resolveTouchHudVisible('auto', desktop)).toBe(false);
+    expect(resolveTouchHudVisible('show', desktop)).toBe(true);
+    expect(resolveTouchHudVisible('auto', mobile)).toBe(true);
+    expect(resolveTouchHudVisible('hide', mobile)).toBe(false);
+  });
+});
+
+describe('DRV-047: Guided Step Coach & Part B Next Station progression', () => {
+  it('strictly hides Guided Step Coach in all Mock Exam modes', () => {
+    for (const mode of ['mock_part_b', 'mock_part_c', 'mock_combined'] as const) {
+      expect(
+        computeGuidedStepCoach({
+          examMode: mode,
+          spawnId: 's_park',
+          isManual: false,
+          handbrake: true,
+          gear: 'D',
+          signal: 'off',
+          runStatus: 'in_progress',
+        }),
+      ).toBeNull();
+    }
+  });
+
+  it('progresses step-by-step for S-bay parking in Guided & Micro-Drill modes', () => {
+    const step1 = computeGuidedStepCoach({
+      examMode: 'guided',
+      spawnId: 's_park',
+      isManual: false,
+      handbrake: true,
+      gear: 'D',
+      signal: 'off',
+      runStatus: 'in_progress',
+    });
+    expect(step1?.stepKey).toBe('parkReleaseHb');
+
+    const step2 = computeGuidedStepCoach({
+      examMode: 'guided',
+      spawnId: 's_park',
+      isManual: false,
+      handbrake: false,
+      gear: 'D',
+      signal: 'off',
+      runStatus: 'in_progress',
+    });
+    expect(step2?.stepKey).toBe('parkShiftR');
+
+    const step3 = computeGuidedStepCoach({
+      examMode: 'guided',
+      spawnId: 's_park',
+      isManual: false,
+      handbrake: false,
+      gear: 'R',
+      signal: 'off',
+      runStatus: 'in_progress',
+    });
+    expect(step3?.stepKey).toBe('parkSignalLeft');
+
+    const step4 = computeGuidedStepCoach({
+      examMode: 'micro_drill',
+      spawnId: 's_park',
+      isManual: false,
+      handbrake: false,
+      gear: 'R',
+      signal: 'left',
+      runStatus: 'in_progress',
+    });
+    expect(step4?.stepKey).toBe('parkReverseSteady');
+  });
+
+  it('provides manual vs auto 15% slope start step coaching', () => {
+    const manualSlope = computeGuidedStepCoach({
+      examMode: 'guided',
+      spawnId: 'slope_start',
+      isManual: true,
+      handbrake: true,
+      gear: '1',
+      signal: 'off',
+      runStatus: 'in_progress',
+    });
+    expect(manualSlope?.stepKey).toBe('slopeManualHb');
+
+    const autoSlope = computeGuidedStepCoach({
+      examMode: 'guided',
+      spawnId: 'slope_start',
+      isManual: false,
+      handbrake: true,
+      gear: 'D',
+      signal: 'off',
+      runStatus: 'in_progress',
+    });
+    expect(autoSlope?.stepKey).toBe('slopeAutoHb');
+  });
+
+  it('cycles through all 4 Part B drill stations and disables Next Station in Mock Exam modes', () => {
+    expect(getNextPartBStation('free_yard', 'guided')).toBe('s_park');
+    expect(getNextPartBStation('s_park', 'micro_drill')).toBe('l_park');
+    expect(getNextPartBStation('l_park', 'micro_drill')).toBe('three_point');
+    expect(getNextPartBStation('three_point', 'micro_drill')).toBe('slope_start');
+    expect(getNextPartBStation('slope_start', 'micro_drill')).toBe('s_park');
+    expect(getNextPartBStation('free_yard', 'mock_part_b')).toBeNull();
+    expect(getNextPartBStation('free_yard', 'mock_combined')).toBeNull();
+    expect(getNextPartBStation('free_yard', 'mock_part_c')).toBeNull();
+  });
+});
+
+describe('HeadDragController: drag-to-turn head & quick swipe back to center', () => {
+  it('turns head left proportionally to drag distance (left mirror -> backseat window) and holds on release', () => {
+    const ctrl = new HeadDragController();
+    expect(ctrl.getTargetYawDeg()).toBe(0);
+
+    // Drag left 150px over 350ms -> ~63 deg (physical 3D left wing mirror) and holds
+    ctrl.onPointerDown(1, 600, 100);
+    const midYaw = ctrl.onPointerMove(1, 450, 450);
+    expect(midYaw).toBeCloseTo(150 * HEAD_DRAG_DEG_PER_PX, 4);
+    const rel1 = ctrl.onPointerUp(1, 450, 450);
+    expect(rel1?.recentered).toBe(false);
+    expect(rel1?.targetYawDeg).toBeCloseTo(63, 1);
+
+    // Drag left another 140px -> ~122 deg (left backseat window) and holds
+    ctrl.onPointerDown(1, 600, 600);
+    ctrl.onPointerMove(1, 460, 950);
+    const rel2 = ctrl.onPointerUp(1, 460, 950);
+    expect(rel2?.recentered).toBe(false);
+    expect(rel2?.targetYawDeg).toBeGreaterThan(115);
+    expect(rel2?.targetYawDeg).toBeLessThanOrEqual(HEAD_MAX_YAW_DEG);
+
+    // Quick swipe right (80px in 90ms) returns smoothly to 0° original position
+    ctrl.onPointerDown(1, 400, 1100);
+    ctrl.onPointerMove(1, 480, 1190);
+    const rel3 = ctrl.onPointerUp(1, 480, 1190);
+    expect(rel3?.recentered).toBe(true);
+    expect(rel3?.targetYawDeg).toBe(0);
+  });
+
+  it('works symmetrically for right side (drag right -> negative yaw, quick swipe left -> 0°)', () => {
+    const ctrl = new HeadDragController();
+    // Drag right 120px slowly -> ~-50.4 deg and holds
+    ctrl.onPointerDown(2, 400, 100);
+    ctrl.onPointerMove(2, 520, 500);
+    const rel1 = ctrl.onPointerUp(2, 520, 500);
+    expect(rel1?.recentered).toBe(false);
+    expect(rel1?.targetYawDeg).toBeCloseTo(-50.4, 1);
+
+    // Slow drag back left by 30px only turns head slightly back, does NOT snap to 0
+    ctrl.onPointerDown(2, 500, 600);
+    ctrl.onPointerMove(2, 470, 1100);
+    const relSlow = ctrl.onPointerUp(2, 470, 1100);
+    expect(relSlow?.recentered).toBe(false);
+    expect(relSlow?.targetYawDeg).toBeCloseTo(-37.8, 1);
+
+    // Quick swipe left (70px in 80ms) returns straight to 0°
+    ctrl.onPointerDown(2, 500, 1200);
+    ctrl.onPointerMove(2, 430, 1280);
+    const relQuick = ctrl.onPointerUp(2, 430, 1280);
+    expect(relQuick?.recentered).toBe(true);
+    expect(relQuick?.targetYawDeg).toBe(0);
+  });
+});
+
+describe('DRV-044: Debug header query-param gating', () => {
+  it('enables debug telemetry strictly for ?debug=1 or ?debug=true', () => {
+    expect(isDebugModeEnabled('')).toBe(false);
+    expect(isDebugModeEnabled('?foo=bar')).toBe(false);
+    expect(isDebugModeEnabled('?debug=0')).toBe(false);
+    expect(isDebugModeEnabled('?debug=1')).toBe(true);
+    expect(isDebugModeEnabled('?foo=bar&debug=1')).toBe(true);
+    expect(isDebugModeEnabled('?debug=true')).toBe(true);
   });
 });

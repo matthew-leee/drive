@@ -299,4 +299,41 @@ describe('DRV-005: GPU-Tier Mirror Scheduler, Thermal Throttle, Camera Lock & 12
     expect(events[1]?.peakYawDeg).toBeGreaterThan(110);
     expect(ctrl.getVerifiedGlances().length).toBe(1);
   });
+
+  it('supports continuous drag-to-look yaw (real 3D left mirror ~64° -> backseat window ~120°) and verifies shoulder checks', () => {
+    const events: GlanceObservationEvent[] = [];
+    const ctrl = new CockpitCameraController({
+      examMode: 'mock_part_b',
+      onGlanceEvent: (evt) => events.push(evt),
+    });
+
+    // 1. Drag smoothly to real 3D left wing mirror (~64°) and hold without snapping to 120°
+    let t = 0;
+    ctrl.setTargetYawDeg(64, t);
+    for (let i = 0; i < 30; i += 1) {
+      t += 16;
+      ctrl.stepGlance(0.016, t);
+    }
+    expect(ctrl.getState().currentGlanceYawDeg).toBeGreaterThan(60);
+    expect(ctrl.getState().currentGlanceYawDeg).toBeLessThan(66);
+    expect(ctrl.hasRecentVerifiedGlance('left', t)).toBe(false); // Mirror look alone is not a 95°+ shoulder check
+
+    // 2. Drag further left to 120° backseat window and hold >= 180ms -> verified blind-spot check!
+    ctrl.setTargetYawDeg(120, t);
+    for (let i = 0; i < 30; i += 1) {
+      t += 16;
+      ctrl.stepGlance(0.016, t);
+    }
+    expect(ctrl.getState().currentGlanceYawDeg).toBeGreaterThan(115);
+    expect(ctrl.hasRecentVerifiedGlance('left', t)).toBe(true);
+
+    // 3. Quick swipe right -> returns to 0° and finalizes verified glance event
+    ctrl.setTargetYawDeg(0, t);
+    for (let i = 0; i < 30; i += 1) {
+      t += 16;
+      ctrl.stepGlance(0.016, t);
+    }
+    expect(Math.abs(ctrl.getState().currentGlanceYawDeg)).toBeLessThan(2);
+    expect(events.some((e) => e.direction === 'left' && e.verified)).toBe(true);
+  });
 });

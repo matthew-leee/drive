@@ -6,7 +6,10 @@ import {
   type RawFaultObservation,
 } from '@hk-drive/rule-pack-hk-td';
 import { describe, expect, it } from 'vitest';
-import { buildYellowSheetSectionRows } from '../components/YellowSheetModal.js';
+import {
+  buildYellowSheetSectionRows,
+  getYellowSheetBadgeTone,
+} from '../components/YellowSheetModal.js';
 import {
   MAX_RECORDED_ATTEMPTS,
   MICRO_DRILL_STORAGE_KEY,
@@ -274,6 +277,8 @@ describe('DRV-010 buildYellowSheetSectionRows', () => {
     expect(b09?.seriousCount).toBe(1);
     expect(b09?.escalated).toBe(true);
     expect(b09?.tdFormCode).toBe('B9');
+    expect(b09?.colloquialHint.zhHK.length).toBeGreaterThan(5);
+    expect(b09?.colloquialHint.en.length).toBeGreaterThan(5);
     const b07 = allItems.find((item) => item.itemId === 'TD553-B-07');
     expect(b07?.minorCount).toBe(1);
     expect(b07?.seriousCount).toBe(0);
@@ -469,5 +474,46 @@ describe('DRV-010 audit regressions: WorkerEpochGuard & microDrillStore coercion
     const withLatency = recordRetryLatency(loaded, 'l_park', 18.5);
     expect(getStationStats(withLatency, 'l_park').lastRetryLatencyMs).toBe(18.5);
     expect(getStationStats(withLatency, 'l_park').totalAttempts).toBe(3);
+  });
+
+  it('DRV-044: getYellowSheetBadgeTone maps IN PROGRESS -> sky blue, PASS -> emerald, FAIL -> crimson', () => {
+    const cleanPartB = evaluatePartFaults('partB', []);
+    const failedPartB = evaluatePartFaults('partB', [obs('f1', 'TD553-B-06', 'serious')]);
+
+    const inProgressReport = buildYellowSheetReport({
+      reportId: 'tone-in-progress',
+      examMode: 'guided',
+      vehicleSpecId: 'hatchback_1a',
+      startedAtIso: '2026-12-08T00:00:00.000Z',
+      completedAtIso: '2026-12-08T00:00:10.000Z',
+      durationMs: 10000,
+      partBSummary: cleanPartB,
+      evaluationComplete: false,
+    });
+    expect(getYellowSheetBadgeTone(inProgressReport)).toBe('in_progress');
+
+    const passReport = buildYellowSheetReport({
+      reportId: 'tone-pass',
+      examMode: 'micro_drill',
+      vehicleSpecId: 'hatchback_1a',
+      startedAtIso: '2026-12-08T00:00:00.000Z',
+      completedAtIso: '2026-12-08T00:01:00.000Z',
+      durationMs: 60000,
+      partBSummary: cleanPartB,
+      evaluationComplete: true,
+    });
+    expect(getYellowSheetBadgeTone(passReport)).toBe('pass');
+
+    const failReport = buildYellowSheetReport({
+      reportId: 'tone-fail',
+      examMode: 'micro_drill',
+      vehicleSpecId: 'hatchback_1a',
+      startedAtIso: '2026-12-08T00:00:00.000Z',
+      completedAtIso: '2026-12-08T00:01:00.000Z',
+      durationMs: 60000,
+      partBSummary: failedPartB,
+      evaluationComplete: true,
+    });
+    expect(getYellowSheetBadgeTone(failReport)).toBe('fail');
   });
 });

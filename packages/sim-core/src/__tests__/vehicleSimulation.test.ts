@@ -367,4 +367,68 @@ describe('DRV-004: Fixed 60 Hz Rapier3D VehicleSimulation', () => {
     });
     expect(biteAfter?.mode).toBe('bite_continuous');
   });
+
+  it('DRV-042: spawns strictly stationary (0.0 km/h after 3s idle) across all Part B presets and enforces HK parking-grade reverse speed curve', async () => {
+    // 1. Stationary handbrake-on spawn across every Part B preset for 3 seconds (180 ticks)
+    for (const [presetId, preset] of Object.entries(PART_B_SPAWN_PRESETS)) {
+      const sim = await VehicleSimulation.create('hatchback_1a', { spawn: preset.spawn });
+      try {
+        expect(preset.recommendedHandbrake, `${presetId} recommendedHandbrake`).toBe(true);
+        // First 15 ticks with NO ControlFrame yet (worker cold-start window) must stay strictly stationary
+        for (let i = 0; i < 15; i += 1) {
+          const f = sim.step();
+          expect(f.handbrakeEngaged, `${presetId} cold-start handbrake`).toBe(true);
+          expect(f.speedKph, `${presetId} cold-start speed`).toBe(0);
+        }
+        // Next 180 ticks (3.0 s) with handbrake ON in D gear must remain strictly 0.0 km/h
+        sim.applyControl(makeControl({ gear: 'D', throttle: 0, brake: 0, handbrake: true }));
+        let last = sim.step();
+        for (let i = 0; i < 180; i += 1) {
+          last = sim.step();
+        }
+        expect(last.speedKph, `${presetId} idle speed after 3s`).toBe(0);
+        expect(last.rollbackMeters, `${presetId} rollback`).toBe(0);
+      } finally {
+        sim.dispose();
+      }
+    }
+
+    // 2. HK parking-grade reverse speed curve (1A Automatic):
+    //    - First ~1.2s full throttle stays in fine 2–5 km/h feathering band
+    //    - After 2.0s full reverse throttle with handbrake released: strictly in [3.5, 5.5] km/h
+    //    - Sustained 8.0s full reverse throttle stays capped at soft 12 km/h ceiling
+    const sim = await VehicleSimulation.create('hatchback_1a', {
+      spawn: PART_B_SPAWN_PRESETS.free_yard.spawn,
+    });
+    try {
+      const startZ = PART_B_SPAWN_PRESETS.free_yard.spawn.position.z;
+      sim.applyControl(makeControl({ gear: 'R', throttle: 1.0, brake: 0, handbrake: false }));
+
+      let speedAt1_2s = 0;
+      let speedAt2_0s = 0;
+      let maxSpeedOver8s = 0;
+      let lastFrame = sim.step();
+      for (let tick = 2; tick <= FIXED_PHYSICS_HZ * 8; tick += 1) {
+        lastFrame = sim.step();
+        maxSpeedOver8s = Math.max(maxSpeedOver8s, lastFrame.speedKph);
+        if (tick === Math.round(FIXED_PHYSICS_HZ * 1.2)) {
+          speedAt1_2s = lastFrame.speedKph;
+        }
+        if (tick === FIXED_PHYSICS_HZ * 2) {
+          speedAt2_0s = lastFrame.speedKph;
+        }
+      }
+
+      // Moving rearward (+Z in canonical coordinates)
+      expect(lastFrame.pose.position.z).toBeGreaterThan(startZ + 10);
+      expect(speedAt1_2s).toBeGreaterThanOrEqual(2.0);
+      expect(speedAt1_2s).toBeLessThanOrEqual(5.0);
+      expect(speedAt2_0s).toBeGreaterThanOrEqual(3.5);
+      expect(speedAt2_0s).toBeLessThanOrEqual(5.5);
+      expect(maxSpeedOver8s).toBeGreaterThan(8.5);
+      expect(maxSpeedOver8s).toBeLessThanOrEqual(12.1);
+    } finally {
+      sim.dispose();
+    }
+  });
 });

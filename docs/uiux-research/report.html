@@ -1,0 +1,2063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>UI/UX Competitive Tear-Down &amp; Redesign Blueprint — HK 3D Driving License Exam Simulator</title>
+<style>
+  :root {
+    --bg: #090d16;
+    --bg-elev: #111827;
+    --bg-card: #151e2e;
+    --bg-soft: #1b263b;
+    --border: rgba(148, 163, 184, 0.16);
+    --border-strong: rgba(148, 163, 184, 0.28);
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+    --amber: #f5b800;
+    --amber-soft: rgba(245, 184, 0, 0.14);
+    --red: #f43f5e;
+    --red-soft: rgba(244, 63, 94, 0.14);
+    --green: #10b981;
+    --green-soft: rgba(16, 185, 129, 0.14);
+    --blue: #38bdf8;
+    --blue-soft: rgba(56, 189, 248, 0.14);
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.14);
+    --radius: 14px;
+    --radius-sm: 8px;
+    --shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "PingFang HK", "Noto Sans TC", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 15% -10%, rgba(56, 189, 248, 0.08), transparent 60%),
+                radial-gradient(900px 500px at 85% 0%, rgba(245, 184, 0, 0.07), transparent 55%),
+                var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.62;
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    background: rgba(148, 163, 184, 0.12);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    padding: 0.12em 0.42em;
+    border-radius: 5px;
+    color: #e2e8f0;
+  }
+
+  /* Top Sticky Nav */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    background: rgba(9, 13, 22, 0.84);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+  .brand-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: #fff;
+    color: #dc2626;
+    border: 2.5px solid #dc2626;
+    font-weight: 900;
+    font-size: 15px;
+    line-height: 1;
+    box-shadow: 0 2px 10px rgba(220, 38, 38, 0.35);
+  }
+  .nav-links {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .nav-links a {
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 999px;
+    transition: all 0.15s ease;
+  }
+  .nav-links a:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.07);
+    text-decoration: none;
+  }
+  .nav-cta {
+    background: var(--amber) !important;
+    color: #0b101b !important;
+  }
+
+  /* Layout Container */
+  .container {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 32px 24px 96px;
+  }
+
+  /* Hero */
+  .hero {
+    background: linear-gradient(145deg, rgba(21, 30, 46, 0.95), rgba(13, 19, 32, 0.98));
+    border: 1px solid var(--border-strong);
+    border-radius: 20px;
+    padding: 40px 40px 36px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(600px 240px at 95% 5%, rgba(245, 184, 0, 0.12), transparent 70%);
+    pointer-events: none;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--amber);
+    background: var(--amber-soft);
+    border: 1px solid rgba(245, 184, 0, 0.28);
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 16px;
+  }
+  h1 {
+    margin: 0 0 14px;
+    font-size: clamp(28px, 3.6vw, 44px);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    font-weight: 800;
+  }
+  .hero-sub {
+    max-width: 920px;
+    font-size: 16.5px;
+    color: #cbd5e1;
+    margin: 0 0 26px;
+  }
+  .verdict-box {
+    background: linear-gradient(90deg, rgba(244, 63, 94, 0.14), rgba(244, 63, 94, 0.04));
+    border: 1px solid rgba(244, 63, 94, 0.34);
+    border-left: 4px solid var(--red);
+    border-radius: 12px;
+    padding: 18px 22px;
+    margin-bottom: 26px;
+  }
+  .verdict-box strong { color: #fda4af; }
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+  }
+  .stat-card {
+    background: rgba(9, 13, 22, 0.58);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .stat-val {
+    font-size: 26px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+  .stat-label {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* Section Headings */
+  section { margin-top: 64px; scroll-margin-top: 76px; }
+  .section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-num {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--amber);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  h2 {
+    margin: 0;
+    font-size: clamp(22px, 2.5vw, 30px);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .section-desc {
+    color: var(--text-muted);
+    max-width: 720px;
+    margin: 6px 0 0;
+    font-size: 14.5px;
+  }
+
+  /* Scorecard Table */
+  .table-wrap {
+    overflow-x: auto;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  th, td {
+    padding: 13px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: rgba(15, 23, 42, 0.8);
+    color: #cbd5e1;
+    font-weight: 700;
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+  .score-cell {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .bar-track {
+    width: 86px;
+    height: 7px;
+    background: rgba(148, 163, 184, 0.15);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 5px;
+  }
+  .bar-fill { height: 100%; border-radius: 999px; }
+  .s-bad { color: #fb7185; }
+  .s-bad .bar-fill { background: #f43f5e; }
+  .s-warn { color: #fbbf24; }
+  .s-warn .bar-fill { background: #f59e0b; }
+  .s-good { color: #34d399; }
+  .s-good .bar-fill { background: #10b981; }
+
+  /* Pills & Badges */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .pill-p0 { background: var(--red-soft); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
+  .pill-p1 { background: var(--amber-soft); color: #fde68a; border: 1px solid rgba(245, 184, 0, 0.35); }
+  .pill-p2 { background: var(--blue-soft); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.35); }
+  .pill-good { background: var(--green-soft); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+  .pill-cat { background: var(--purple-soft); color: #ddd6fe; border: 1px solid rgba(167, 139, 250, 0.32); }
+
+  /* Side-by-Side Comparison Cards */
+  .teardown-list {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .compare-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .compare-header {
+    padding: 18px 24px;
+    background: rgba(15, 23, 42, 0.65);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .compare-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+  }
+  @media (max-width: 860px) {
+    .compare-grid { grid-template-columns: 1fr; }
+    .hero { padding: 24px 20px; }
+    .container { padding: 20px 14px 72px; }
+  }
+  .compare-pane {
+    background: var(--bg-card);
+    padding: 18px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .pane-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .pane-ours .pane-label { color: #fda4af; }
+  .pane-bench .pane-label { color: #6ee7b7; }
+  .img-frame {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #05080f;
+    border: 1px solid var(--border);
+    cursor: zoom-in;
+    aspect-ratio: 16 / 9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .img-frame.portrait-frame {
+    aspect-ratio: 16 / 10;
+  }
+  .img-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    transition: transform 0.25s ease;
+  }
+  .img-frame.cover img { object-fit: cover; }
+  .img-frame:hover img { transform: scale(1.02); }
+  .zoom-hint {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    background: rgba(9, 13, 22, 0.78);
+    color: #e2e8f0;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    pointer-events: none;
+  }
+  .compare-points {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13.8px;
+    color: #cbd5e1;
+  }
+  .compare-points li { margin-bottom: 5px; }
+  .compare-footer {
+    padding: 14px 22px;
+    background: rgba(9, 13, 22, 0.55);
+    border-top: 1px solid var(--border);
+    font-size: 13.5px;
+    color: #cbd5e1;
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  .compare-footer strong { color: var(--amber); }
+
+  /* Gallery & Filter Tabs */
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .filter-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .filter-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .filter-btn.active {
+    background: var(--amber);
+    color: #0b101b;
+    border-color: var(--amber);
+  }
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 18px;
+  }
+  .ref-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .ref-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+  .ref-card.hidden { display: none; }
+  .ref-body {
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+  }
+  .ref-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ref-title {
+    font-weight: 700;
+    font-size: 14.5px;
+    margin: 0;
+    line-height: 1.35;
+  }
+  .ref-lesson {
+    font-size: 13px;
+    color: #cbd5e1;
+    margin: 0;
+    flex: 1;
+  }
+  .ref-src {
+    font-size: 12px;
+    color: var(--text-dim);
+    word-break: break-all;
+  }
+
+  /* HK Sightline Callout */
+  .hk-cue-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+    margin: 24px 0 30px;
+  }
+  .cue-card {
+    background: linear-gradient(160deg, rgba(245, 184, 0, 0.08), rgba(21, 30, 46, 0.96));
+    border: 1px solid rgba(245, 184, 0, 0.25);
+    border-radius: 13px;
+    padding: 18px;
+  }
+  .cue-card h4 {
+    margin: 0 0 8px;
+    color: var(--amber);
+    font-size: 15px;
+  }
+  .cue-card p {
+    margin: 0;
+    font-size: 13.5px;
+    color: #cbd5e1;
+  }
+
+  /* Video Table Thumbnail */
+  .vid-thumb {
+    width: 140px;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    cursor: zoom-in;
+    display: block;
+  }
+
+  /* Design Pillars */
+  .pillar-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    gap: 22px;
+  }
+  @media (max-width: 520px) {
+    .pillar-grid { grid-template-columns: 1fr; }
+  }
+  .pillar-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: var(--shadow);
+  }
+  .pillar-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .pillar-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 15px;
+    background: var(--amber-soft);
+    color: var(--amber);
+    border: 1px solid rgba(245, 184, 0, 0.3);
+    flex-shrink: 0;
+  }
+  .pillar-card h3 {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.25;
+  }
+  .spec-list {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13.8px;
+    color: #cbd5e1;
+  }
+  .spec-list li { margin-bottom: 7px; }
+  .diagram-box {
+    background: #0b111e;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    overflow: hidden;
+  }
+  .diagram-caption {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 8px;
+    text-align: center;
+  }
+
+  /* Lightbox */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(5, 8, 15, 0.92);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox-inner {
+    max-width: min(94vw, 1320px);
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .lightbox-inner img {
+    max-width: 100%;
+    max-height: 80vh;
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  }
+  .lightbox-cap {
+    color: #e2e8f0;
+    font-size: 14px;
+    text-align: center;
+    max-width: 900px;
+  }
+  .lightbox-close {
+    position: fixed;
+    top: 18px;
+    right: 22px;
+    background: rgba(30, 41, 59, 0.9);
+    color: #fff;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+
+  .footer-note {
+    margin-top: 72px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-badge">學</span>
+      <span>HK 3D Driving Exam Sim · UI/UX Competitive Research Dossier</span>
+    </div>
+    <nav class="nav-links">
+      <a href="#summary">Scorecard</a>
+      <a href="#teardown">Side-by-Side Tear-Down</a>
+      <a href="#gallery">Benchmarks &amp; Videos</a>
+      <a href="#pillars">6 Design Pillars</a>
+      <a href="#blueprint" class="nav-cta">P0–P2 Blueprint</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- ===================================================================== -->
+  <!-- 1. EXECUTIVE SUMMARY & SCORECARD                                      -->
+  <!-- ===================================================================== -->
+  <section id="summary" style="margin-top: 0;">
+    <div class="hero">
+      <div class="eyebrow">Visual Audit &amp; Competitive Tear-Down · Milestone 0 Baseline → Production UX</div>
+      <h1>Why <code>drive.lickjai.date</code> Feels Like a Tech Demo—and Exactly How to Make It Feel Like a Best-in-Class HK Driving Simulator</h1>
+      <p class="hero-sub">
+        Our Milestone 0 vertical slice proves the underlying engineering works: 60 Hz Rapier3D physics, Ackermann steering geometry, manual clutch bite-point simulation, and TD 553 Part B rules all pass <strong>153/153 automated tests</strong>. Yet inspecting <strong>15 live captures of our app</strong> side-by-side against <strong>17 competitor simulator screenshots</strong> and <strong>11 real Hong Kong Part B (乙部試) driving instructor videos</strong> reveals an unmistakable truth: visually and ergonomically, our current UI/UX is failing the very learners it was built to help.
+      </p>
+
+      <div class="verdict-box">
+        <strong>Brutally Honest Verdict (Overall Grade: 3.1 / 10):</strong>
+        Right now, opening <code>drive.lickjai.date</code> feels like stepping inside an unfinished developer debug harness rather than a Hong Kong driving exam vehicle. Before you even touch a control, the car <strong>creeps away at 5.9 km/h on its own</strong>; the top bar broadcasts programmer jargon (<code>Rapier3D 60 Hz Ready</code>, <code>web_vibration</code>, <code>0 · 0% · —ms</code>); the <strong>left wing mirror is completely off-screen</strong> while the right mirror stares at our own hollow blue door; the touch wheel <strong>snaps 975°</strong> across 6 o'clock; iPhone portrait breaks completely; and the 3D cockpit looks like floating sticks over a flat gray void with zero Hong Kong yard landmarks or <code>睇位</code> cone poles. The physics engine is already far ahead of the presentation—closing this UI/UX gap will transform the product from an unplayable prototype into a viral HK learner staple.
+      </div>
+
+      <div class="hero-stats">
+        <div class="stat-card">
+          <div class="stat-val" style="color: #fb7185;">3.1 / 10</div>
+          <div class="stat-label">Current M0 Composite UI/UX Score</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" style="color: var(--amber);">15 + 28</div>
+          <div class="stat-label">App Captures vs. Real Benchmark Frames Audited</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" style="color: var(--blue);">11 Videos</div>
+          <div class="stat-label">Real HK Part B (乙部試) &amp; Sim Videos Indexed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" style="color: var(--green);">12 Specs</div>
+          <div class="stat-label">Engineer-Ready Workstreams (6 P0 · 5 P1 · 1 P2)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-head" style="margin-top: 42px;">
+      <div>
+        <div class="section-num">Section 01 · Comparative Benchmark Matrix</div>
+        <h2>10-Dimension Visual &amp; Ergonomic Scorecard</h2>
+        <p class="section-desc">Scored 0–10 based strictly on visual evidence inspected in this dossier across Mobile leaders (<em>Car Parking Multiplayer 2</em>, <em>Driving School Sim / Evo</em>, <em>Dr. Driving 2</em>), Web3D leaders (<em>Slow Roads</em>, <em>PolyTrack</em>), and PC Exam Sims (<em>City Car Driving</em>, <em>ETS2</em>).</p>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>UX Dimension</th>
+            <th>Our App (M0)</th>
+            <th>Mobile Leaders</th>
+            <th>Web3D Leaders</th>
+            <th>PC Exam Sims</th>
+            <th>Primary Visual / Functional Gap</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Cockpit &amp; 3-Mirror Framing</strong></td>
+            <td class="score-cell s-bad">2.0 / 10<div class="bar-track"><div class="bar-fill" style="width:20%"></div></div></td>
+            <td class="score-cell s-good">8.5 / 10<div class="bar-track"><div class="bar-fill" style="width:85%"></div></div></td>
+            <td class="score-cell s-warn">6.5 / 10<div class="bar-track"><div class="bar-fill" style="width:65%"></div></div></td>
+            <td class="score-cell s-good">9.5 / 10<div class="bar-track"><div class="bar-fill" style="width:95%"></div></div></td>
+            <td>Left wing mirror off-screen in RHD; right mirror 45% blocked by hollow door; floating A-pillar &amp; cut-off roof; tire clips cabin floor on glance-left.</td>
+          </tr>
+          <tr>
+            <td><strong>2. Mobile Touch Controls</strong></td>
+            <td class="score-cell s-bad">2.0 / 10<div class="bar-track"><div class="bar-fill" style="width:20%"></div></div></td>
+            <td class="score-cell s-good">9.2 / 10<div class="bar-track"><div class="bar-fill" style="width:92%"></div></div></td>
+            <td class="score-cell s-warn">7.0 / 10<div class="bar-track"><div class="bar-fill" style="width:70%"></div></div></td>
+            <td class="score-cell s-warn">N/A</td>
+            <td>Stateless <code>atan2</code> wheel snaps 975° across 6 o'clock; pedals are dim empty outlines instead of sculpted brake/throttle shapes; duplicate 2D + 3D wheels.</td>
+          </tr>
+          <tr>
+            <td><strong>3. Desktop Controls &amp; HUD</strong></td>
+            <td class="score-cell s-bad">3.0 / 10<div class="bar-track"><div class="bar-fill" style="width:30%"></div></div></td>
+            <td class="score-cell s-warn">6.0 / 10<div class="bar-track"><div class="bar-fill" style="width:60%"></div></div></td>
+            <td class="score-cell s-good">9.0 / 10<div class="bar-track"><div class="bar-fill" style="width:90%"></div></div></td>
+            <td class="score-cell s-good">9.0 / 10<div class="bar-track"><div class="bar-fill" style="width:90%"></div></div></td>
+            <td>Mobile touch wheel &amp; giant pedal boxes stay visible on 1280px desktop, overlapping the right wing mirror, while showing zero keyboard shortcut hints (<code>W/A/S/D/Space/Q/E</code>).</td>
+          </tr>
+          <tr>
+            <td><strong>4. Visual Aesthetics &amp; 3D Polish</strong></td>
+            <td class="score-cell s-bad">2.5 / 10<div class="bar-track"><div class="bar-fill" style="width:25%"></div></div></td>
+            <td class="score-cell s-good">8.5 / 10<div class="bar-track"><div class="bar-fill" style="width:85%"></div></div></td>
+            <td class="score-cell s-good">9.5 / 10<div class="bar-track"><div class="bar-fill" style="width:95%"></div></div></td>
+            <td class="score-cell s-good">8.5 / 10<div class="bar-track"><div class="bar-fill" style="width:85%"></div></div></td>
+            <td>Two-box Minecraft hatchback, bare rectangle van, flat slate tarmac with zero grain, zero vehicle contact shadows, harsh uniform cyan sky, monolithic blank brown boxes.</td>
+          </tr>
+          <tr>
+            <td><strong>5. Spatial Guidance &amp; Onboarding</strong></td>
+            <td class="score-cell s-bad">2.5 / 10<div class="bar-track"><div class="bar-fill" style="width:25%"></div></div></td>
+            <td class="score-cell s-good">8.5 / 10<div class="bar-track"><div class="bar-fill" style="width:85%"></div></div></td>
+            <td class="score-cell s-good">8.5 / 10<div class="bar-track"><div class="bar-fill" style="width:85%"></div></div></td>
+            <td class="score-cell s-good">9.0 / 10<div class="bar-track"><div class="bar-fill" style="width:90%"></div></div></td>
+            <td>Zero active drill objective card, zero station signposts (<code>S位 / L位 / 掉頭 / 斜路</code>), zero step prompt (<code>拉手掣 → 入後波 → 打左燈</code>); raw debug badges pollute topbar.</td>
+          </tr>
+          <tr>
+            <td><strong>6. iPhone Portrait / Landscape Ergonomics</strong></td>
+            <td class="score-cell s-bad">1.5 / 10<div class="bar-track"><div class="bar-fill" style="width:15%"></div></div></td>
+            <td class="score-cell s-good">9.0 / 10<div class="bar-track"><div class="bar-fill" style="width:90%"></div></div></td>
+            <td class="score-cell s-warn">7.5 / 10<div class="bar-track"><div class="bar-fill" style="width:75%"></div></div></td>
+            <td class="score-cell s-warn">N/A</td>
+            <td>Portrait (<code>390×844</code>) renders 0 mirrors, collides gear &amp; wheel clusters, truncates title to <code>Rapi…</code>, and lacks a rotate-to-landscape prompt.</td>
+          </tr>
+          <tr>
+            <td><strong>7. Menu &amp; Setup Drawer UX</strong></td>
+            <td class="score-cell s-bad">3.5 / 10<div class="bar-track"><div class="bar-fill" style="width:35%"></div></div></td>
+            <td class="score-cell s-good">8.0 / 10<div class="bar-track"><div class="bar-fill" style="width:80%"></div></div></td>
+            <td class="score-cell s-good">9.0 / 10<div class="bar-track"><div class="bar-fill" style="width:90%"></div></div></td>
+            <td class="score-cell s-warn">7.5 / 10<div class="bar-track"><div class="bar-fill" style="width:75%"></div></div></td>
+            <td>On iPhone landscape (<code>844×390</code>), Setup popover clips mid-word at <code>聲音</code> with zero scroll cue or tabs, hiding audio &amp; sensitivity controls completely.</td>
+          </tr>
+          <tr>
+            <td><strong>8. Driving &amp; Low-Speed Parking Feel</strong></td>
+            <td class="score-cell s-bad">3.0 / 10<div class="bar-track"><div class="bar-fill" style="width:30%"></div></div></td>
+            <td class="score-cell s-good">8.5 / 10<div class="bar-track"><div class="bar-fill" style="width:85%"></div></div></td>
+            <td class="score-cell s-good">8.5 / 10<div class="bar-track"><div class="bar-fill" style="width:85%"></div></div></td>
+            <td class="score-cell s-good">9.5 / 10<div class="bar-track"><div class="bar-fill" style="width:95%"></div></div></td>
+            <td>Car spawns in <code>D</code> with handbrake OFF (auto-creeps at 4.2–5.9 km/h immediately); reverse gear hits 11.7 km/h in 2s (real HK parking is 2–5 km/h).</td>
+          </tr>
+          <tr>
+            <td><strong>9. Exam Feedback &amp; Yellow Sheet (黃紙)</strong></td>
+            <td class="score-cell s-warn">6.5 / 10<div class="bar-track"><div class="bar-fill" style="width:65%"></div></div></td>
+            <td class="score-cell s-warn">6.5 / 10<div class="bar-track"><div class="bar-fill" style="width:65%"></div></div></td>
+            <td class="score-cell s-warn">N/A</td>
+            <td class="score-cell s-good">8.5 / 10<div class="bar-track"><div class="bar-fill" style="width:85%"></div></div></td>
+            <td>Genuine TD 553 structure is our strongest asset! Hurt by crimson-red <code>IN PROGRESS / 進行中</code> badge (looks like FAIL), red retry CTA, and redundant black disclaimer banner.</td>
+          </tr>
+          <tr>
+            <td><strong>10. Hong Kong Authenticity (乙部試)</strong></td>
+            <td class="score-cell s-warn">4.5 / 10<div class="bar-track"><div class="bar-fill" style="width:45%"></div></div></td>
+            <td class="score-cell s-bad">2.0 / 10<div class="bar-track"><div class="bar-fill" style="width:20%"></div></div></td>
+            <td class="score-cell s-bad">1.0 / 10<div class="bar-track"><div class="bar-fill" style="width:10%"></div></div></td>
+            <td class="score-cell s-warn">5.0 / 10<div class="bar-track"><div class="bar-fill" style="width:50%"></div></div></td>
+            <td>RHD + Cantonese TD 553 rules are huge differentiators, but cones lack real 1.4m white/red <code>雪糕筒棍</code> poles, missing pale-blue HK railings, yellow kerb strips, <code>學</code> plate, and HK estate skyline.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 2. SIDE-BY-SIDE VISUAL TEAR-DOWN                                      -->
+  <!-- ===================================================================== -->
+  <section id="teardown">
+    <div class="section-head">
+      <div>
+        <div class="section-num">Section 02 · Side-by-Side Visual Evidence</div>
+        <h2>Why Our UI/UX Sucks Compared to Them (10 Visual Tear-Downs)</h2>
+        <p class="section-desc">Click any screenshot to inspect full-resolution detail in the lightbox. Every single failure below is paired directly against the benchmark that already solved it.</p>
+      </div>
+    </div>
+
+    <div class="teardown-list">
+
+      <!-- TEARDOWN 1 -->
+      <article class="compare-card">
+        <div class="compare-header">
+          <div class="compare-title"><span>#1</span> Mirror Blindness &amp; Disconnected Floating Cockpit</div>
+          <div style="display:flex;gap:6px;"><span class="pill pill-p0">P0 Blocker</span><span class="pill pill-cat">Cockpit &amp; Mirrors</span></div>
+        </div>
+        <div class="compare-grid">
+          <div class="compare-pane pane-ours">
+            <div class="pane-label"><span>Our App (M0) · Desktop S-Bay Cockpit</span><span>06-desktop-spark-cockpit-guided.png</span></div>
+            <div class="img-frame cover" data-caption="Our App (M0): Left wing mirror completely off-screen; right mirror blocked 45% by hollow blue door &amp; overlapped by Brake touch box; A-pillar terminates in mid-air; developer debug badges in top bar.">
+              <img src="assets/ours/06-desktop-spark-cockpit-guided.png" alt="Our app desktop cockpit showing missing left mirror and floating A-pillar" />
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <ul class="compare-points">
+              <li><strong>Left wing mirror is 100% off-screen</strong>—yet HK S-bay parking (泊S位) relies continuously on alternating left &amp; right wing mirrors to watch kerb clearance and corner markers.</li>
+              <li><strong>Right wing mirror is aimed too far inward</strong>: ~45% shows our own hollow blue cabin interior, and the bottom of the mirror housing is covered by the desktop <code>腳掣</code> touch box!</li>
+              <li><strong>Broken geometry</strong>: right A-pillar ends in mid-air, roof slab cuts off exposing raw sky, rear-view mirror floats without a stalk showing mostly sky, and dashboard is a blank slab with two brown cubes.</li>
+              <li><strong>Programmer debug bar</strong>: <code>Rapier3D 60 Hz Ready</code>, <code>web_vibration</code>, and <code>0 · 0% · —ms</code> occupy prime header real estate.</li>
+            </ul>
+          </div>
+          <div class="compare-pane pane-bench">
+            <div class="pane-label"><span>Benchmarks · ETS2 Virtual F2 Mirror &amp; CPM2 Cockpit</span><span>ets2-f2-virtual-mirror-hud.jpg + cpm2-cockpit.jpg</span></div>
+            <div class="img-frame cover" data-caption="Euro Truck Simulator 2: Physical near-side mirrors stay framed in natural FOV while the F2 Virtual Mirror PIP floats cleanly in the far-side top corner—showing the truck flank + road edge without distorting FOV.">
+              <img src="assets/pc/ets2-f2-virtual-mirror-hud.jpg" alt="Euro Truck Simulator 2 cockpit with F2 virtual mirror" />
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <ul class="compare-points">
+              <li><strong>ETS2 solves single-screen RHD/LHD mirror physics cleanly</strong>: keep the near-side (right) physical mirror inside natural FOV AND offer a sleek, toggleable <strong>Virtual Far-Side Mirror PIP</strong> (top-left for HK RHD) so both wing mirrors are always readable simultaneously.</li>
+              <li>Notice the <strong>mirror aim ratio</strong>: only ~15% own-body reference edge, ~85% road/kerb/bay line—matching Fai Sir's real HK HiAce wing mirror (<a href="#vid-faisir">see Video #2</a>).</li>
+              <li>Notice the <strong>cohesive cabin envelope</strong>: A-pillar welds smoothly into roof headliner and contoured dash; glowing instrument cluster lives directly behind the 3D wheel.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="compare-footer">
+          <strong>Root Cause:</strong> <code>packages/world-hk/src/vehicleBuilder.ts</code> places mirrors on isolated boxes with horizontal look-at vectors; left mirror at <code>x = -1.0m</code> sits outside a 65° single-screen frustum. <strong>Fix:</strong> Re-aim wing mirrors 12° downward &amp; outward (15% body / 85% road), add a sleek toggleable top-left Virtual Left Mirror PIP (auto-on in Reverse or <code>M</code> toggle), and enclose A-pillars/headliner/dash binnacle.
+        </div>
+      </article>
+
+      <!-- TEARDOWN 2 -->
+      <article class="compare-card">
+        <div class="compare-header">
+          <div class="compare-title"><span>#2</span> Hollow Cabin &amp; Wheel Clipping Through Floor on Blind-Spot Glance</div>
+          <div style="display:flex;gap:6px;"><span class="pill pill-p0">P0 Blocker</span><span class="pill pill-cat">Blind-Spot Observation</span></div>
+        </div>
+        <div class="compare-grid">
+          <div class="compare-pane pane-ours">
+            <div class="pane-label"><span>Our App (M0) · Glance Left 120°</span><span>07-desktop-glance-left.png</span></div>
+            <div class="img-frame cover" data-caption="Our App (M0): Clicking Glance Left (望盲點) reveals our own black tire clipping right through the hollow blue interior cabin floor, with zero door cards or passenger seat.">
+              <img src="assets/ours/07-desktop-glance-left.png" alt="Our app glance left showing wheel clipping through cabin floor" />
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <ul class="compare-points">
+              <li>During HK Part B's mandatory <code>擰頭望盲點</code> (120° shoulder check), the camera looks straight at our own <strong>spinning black tire poking through the floor</strong>!</li>
+              <li>The cabin interior has zero floorpan, zero passenger seat, zero door card trim, and zero B-pillar window framing—instantly shattering spatial immersion.</li>
+              <li>Car is still creeping forward at <code>5.2 公里/小時</code> while the driver is trying to check the blind spot!</li>
+            </ul>
+          </div>
+          <div class="compare-pane pane-bench">
+            <div class="pane-label"><span>Benchmark · City Car Driving 2.0 Interior Glance</span><span>ccd2-exam-interior-hud.jpg</span></div>
+            <div class="img-frame cover" data-caption="City Car Driving 2.0: Turning your head sideways shows real opaque door cards, window sills, passenger seat/headrest, clear sightline to the passenger-side wing mirror, and a crisp exam objective card top-right.">
+              <img src="assets/pc/ccd2-exam-interior-hud.jpg" alt="City Car Driving 2.0 cockpit glance showing clean door panel and passenger seat" />
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <ul class="compare-points">
+              <li>Even simple low-poly opaque <strong>door cards, window sills, floorpan, and sculpted seats</strong> completely hide wheel wells and ground your peripheral vision.</li>
+              <li>A real window sill gives HK learners an exact physical landmark for <code>睇位</code> (e.g., lining up a cone pole with the passenger window edge or B-pillar, as shown in Ankor Driving School's LGV video).</li>
+              <li>Notice how clean the top-right <strong>Active Exam Objective Card</strong> stays visible during the shoulder check without cluttering the window.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="compare-footer">
+          <strong>Root Cause:</strong> <code>vehicleBuilder.ts</code> omits an interior cabin tub/floorpan and leaves wheel meshes on <code>RENDER_LAYER_MAIN</code> without opaque wheel-arch occlusion. <strong>Fix:</strong> Add a low-poly dark charcoal interior tub (floorpan + door cards + passenger seat backrest + B-pillar framing, &lt;400 tris total) and cull inner wheel geometry from cockpit interior view.
+        </div>
+      </article>
+
+      <!-- TEARDOWN 3 -->
+      <article class="compare-card">
+        <div class="compare-header">
+          <div class="compare-title"><span>#3</span> Broken Touch Steering (975° Snap) &amp; Lifeless Empty-Outline Pedals</div>
+          <div style="display:flex;gap:6px;"><span class="pill pill-p0">P0 Blocker</span><span class="pill pill-cat">Touch Ergonomics</span></div>
+        </div>
+        <div class="compare-grid">
+          <div class="compare-pane pane-ours">
+            <div class="pane-label"><span>Our App (M0) · iPhone Manual Van Controls</span><span>03-iphone-manual-van-slope-guided.png</span></div>
+            <div class="img-frame cover" data-caption="Our App (M0) on iPhone Landscape: Tiny dim steering widget (which snaps 975° across 6 o'clock), duplicate 3D steering wheel in center, empty rectangle outlines for Brake/Throttle, and programmer clutch readout '0.00 (0.25–0.65)'.">
+              <img src="assets/ours/03-iphone-manual-van-slope-guided.png" alt="Our app iPhone landscape controls" />
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <ul class="compare-points">
+              <li><strong>Catastrophic steering bug</strong>: <code>App.tsx:926</code> uses stateless <code>Math.atan2(dx, -dy)</code>. Dragging past 6 o'clock wraps instantaneously from <code>+180°</code> to <code>-180°</code>, snapping the wheels <strong>975° lock-to-lock</strong> mid-maneuver!</li>
+              <li><strong>Dim identical boxes for pedals</strong>: <code>腳掣</code> and <code>油門</code> are visually identical dark empty rectangles—zero shape differentiation, zero tactile pressure fill, and they obscure the right mirror.</li>
+              <li><strong>Duplicate steering wheels</strong>: both a 3D wheel center-bottom and a tiny 2D dark-grey wheel bottom-left compete for attention.</li>
+              <li><strong>Raw programmer telemetry</strong>: <code>極力子 0.00 (0.25–0.65)</code> reads like a unit test assertion instead of a visual bite-point zone bar.</li>
+            </ul>
+          </div>
+          <div class="compare-pane pane-bench">
+            <div class="pane-label"><span>Benchmarks · Dr. Driving 2 &amp; Driving School Sim</span><span>dr-driving-2-hud.webp + driving-school-sim-cockpit.jpg</span></div>
+            <div class="img-frame cover" data-caption="Dr. Driving 2: Ultra-legible sculpted short-wide Brake pedal vs. tall-tapered Accelerator pedal, crisp tactile steering wheel with high contrast, zero opaque dark panel boxes blocking the road.">
+              <img src="assets/mobile/dr-driving-2-hud.webp" alt="Dr. Driving 2 clean mobile steering wheel and sculpted pedals" />
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <ul class="compare-points">
+              <li><strong>Instant silhouette recognition</strong>: short wide brake pedal (left) + tall slanted accelerator pedal (right) with rubber/metallic tread grooves—zero reading required in peripheral vision!</li>
+              <li><strong>Zero dark background boxes</strong>: controls float directly over the 3D viewport at tuned opacity (55–75%), reclaiming +25% visible road &amp; mirror area on phones.</li>
+              <li><strong>Cumulative multi-turn steering</strong>: top mobile sims track incremental frame-to-frame angular delta <code>Δθ = wrapPi(θ_now - θ_prev)</code> accumulated up to ±540° (1.5 turns each way), with smooth spring return on release and an unmistakable top-center spoke marker.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="compare-footer">
+          <strong>Root Cause:</strong> Stateless <code>atan2</code> in <code>App.tsx:926</code> + generic bordered <code>&lt;div&gt;</code> boxes in <code>styles.css</code>. <strong>Fix:</strong> Implement delta-accumulated 1080°/900° multi-turn wheel with circular lock-progress ring, SVG sculpted pedals (short wide red-accent brake, tall emerald-accent throttle, vertical left-thumb bite-zone clutch slider), and remove opaque panel cards behind controls.
+        </div>
+      </article>
+
+      <!-- TEARDOWN 4 -->
+      <article class="compare-card">
+        <div class="compare-header">
+          <div class="compare-title"><span>#4</span> iPhone Portrait Breakage &amp; Clipped iPhone Landscape Setup Drawer</div>
+          <div style="display:flex;gap:6px;"><span class="pill pill-p0">P0 Blocker</span><span class="pill pill-cat">Mobile Responsive UX</span></div>
+        </div>
+        <div class="compare-grid">
+          <div class="compare-pane pane-ours">
+            <div class="pane-label"><span>Our App (M0) · Portrait (390×844) &amp; Clipped Setup</span><span>01-iphone-portrait.png</span></div>
+            <div class="img-frame portrait-frame" data-caption="Our App (M0) iPhone Portrait: 0 mirrors visible, truncated 'Rapi...' + 'web_vibration' header, bottom-left steering widget colliding with gear bar, giant blue hood slab.">
+              <img src="assets/ours/01-iphone-portrait.png" alt="Our app broken iPhone portrait layout" />
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <ul class="compare-points">
+              <li><strong>Portrait mode is completely unusable</strong>: vertical FOV cuts off <strong>all 3 mirrors</strong>, truncates the app title to <code>Rapi…</code>, and smashes the steering wheel panel directly into the <code>P R N D 手掣</code> gear selector.</li>
+              <li>Meanwhile in Landscape (<code>844×390</code>, right pane), opening <code>⚙</code> clips half the controls right at <code>聲音</code> with zero scroll cue!</li>
+            </ul>
+          </div>
+          <div class="compare-pane pane-bench">
+            <div class="pane-label"><span>Our App (M0) · Clipped Landscape Setup Popover</span><span>02-iphone-setup-popover.png</span></div>
+            <div class="img-frame cover" data-caption="Our App (M0) iPhone Landscape Setup Popover: Clips off the bottom of the 390px viewport at '聲音' with no scroll indicator, tabs, or close button—and leaves the car creeping at 4.2 km/h in the background!">
+              <img src="assets/ours/02-iphone-setup-popover.png" alt="Our app clipped iPhone setup popover" />
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <ul class="compare-points">
+              <li><strong>Every serious mobile driving sim</strong> (<em>Car Parking Multiplayer</em>, <em>Driving School Sim</em>, <em>Dr. Driving 2</em>) is <strong>landscape-first</strong> with a clean, animated <em>"Rotate to Landscape for 3-Mirror View"</em> guard overlay on narrow portrait viewports (with an optional "Continue in Portrait" fallback that enables top virtual PIP mirrors).</li>
+              <li><strong>Tabbed Full-Height Setup Modal</strong>: Replace the overflowing vertical popover with a compact 3-tab modal (<code>車輛 Vehicle</code> · <code>練習 Drill</code> · <code>設定 Controls</code>) that pauses physics while open and fits <code>844×390</code> cleanly without vertical clipping.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="compare-footer">
+          <strong>Root Cause:</strong> Single un-tabbed tall popover + missing orientation guard + non-pausing menu overlay. <strong>Fix:</strong> Add portrait orientation prompt (with virtual mirror fallback), pause simulation when Setup/Yellow Sheet is open, and convert Setup into a responsive 3-tab sheet with sticky header &amp; explicit scroll fade.
+        </div>
+      </article>
+
+      <!-- TEARDOWN 5 -->
+      <article class="compare-card">
+        <div class="compare-header">
+          <div class="compare-title"><span>#5</span> Runaway Auto-Creep on Spawn &amp; Hyper-Twitchy 11.7 km/h Reverse Gear</div>
+          <div style="display:flex;gap:6px;"><span class="pill pill-p0">P0 Blocker</span><span class="pill pill-cat">Driving &amp; Parking Feel</span></div>
+        </div>
+        <div class="compare-grid">
+          <div class="compare-pane pane-ours">
+            <div class="pane-label"><span>Our App (M0) · 2s Reverse → 11.7 km/h Cone Crash!</span><span>10-desktop-spark-after-reverse.png</span></div>
+            <div class="img-frame cover" data-caption="Our App (M0): Holding W for just 2 seconds in Reverse accelerated to 11.7 km/h (bottom-left telemetry), smashing straight through cones and triggering 2 Serious Faults (B1 + B6).">
+              <img src="assets/ours/10-desktop-spark-after-reverse.png" alt="Our app 11.7 km/h reverse crash and fail yellow sheet" />
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <ul class="compare-points">
+              <li><strong>Auto-creep on load</strong>: <code>drivetrain.ts:63</code> spawns auto cars in <code>D</code> with handbrake OFF, so the vehicle rolls forward at <code>4.2–5.9 km/h</code> before the user even reads the screen!</li>
+              <li><strong>Runaway reverse speed</strong>: <code>drivetrain.ts:163</code> sets reverse max speed to <code>6.5 m/s</code> (<strong>23.4 km/h</strong>) at full <code>0.36g</code> acceleration—holding <code>W</code> for 2 seconds blasts backward at <code>11.7 km/h</code>, making precision parking nearly impossible on keyboard!</li>
+            </ul>
+          </div>
+          <div class="compare-pane pane-bench">
+            <div class="pane-label"><span>Real HK Exam Reference · Pui Ching Rd S-Bay at 2 km/h</span><span>hk-wongsir-sbay-2kmh.jpg</span></div>
+            <div class="img-frame cover" data-caption="Real HK Driving Instructor (WongSir, Pui Ching Road): Notice the Toyota Prius C digital speedometer reading literally '2 km/h' during S-bay reverse parking—'車慢軚快' (slow car, fast hands).">
+              <img src="assets/hk-videos/hk-wongsir-sbay-2kmh.jpg" alt="Real HK S-bay parking instructor showing 2 km/h speed" />
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <ul class="compare-points">
+              <li>Every HK driving instructor repeats the golden Part B mantra: <strong>「車慢軚快」(slow vehicle, fast wheel)</strong>. Real reverse maneuvers happen at <strong>2–5 km/h</strong>!</li>
+              <li>Notice Fai Sir's real start state (<a href="#vid-faisir"><code>hk-faisir-van-mirror-sightline.jpg</code></a>): <strong>Handbrake ON (拉手掣)</strong> at spawn! The car stays rock-steady at <code>0.0 km/h</code> until the driver intentionally selects gear and releases handbrake.</li>
+              <li>Keyboard <code>W</code> in <code>R</code> should use a <strong>progressive parking-crawl curve</strong> (gentle ramp to 4.5 km/h during first 1.2s, soft cap ~10–12 km/h in <code>R</code>, with <code>Shift</code> or full pedal for faster roll).</li>
+            </ul>
+          </div>
+        </div>
+        <div class="compare-footer">
+          <strong>Root Cause:</strong> <code>UnifiedInputHub</code> initializes <code>handbrake: false</code> + <code>drivetrain.ts</code> gives reverse gear <code>0.36g</code> torque up to <code>23.4 km/h</code>. <strong>Fix:</strong> Spawn every drill with <strong>Handbrake ENGAGED</strong> (<code>0.0 km/h</code>) and tune reverse throttle curve to authentic HK parking crawl (<code>0–5 km/h</code> precision zone, <code>12 km/h</code> ceiling).
+        </div>
+      </article>
+
+      <!-- TEARDOWN 6 -->
+      <article class="compare-card">
+        <div class="compare-header">
+          <div class="compare-title"><span>#6</span> Minecraft-Box Vehicle Proportions &amp; Flat Lifeless 3D Aesthetics</div>
+          <div style="display:flex;gap:6px;"><span class="pill pill-p1">P1 High</span><span class="pill pill-cat">Stylized 3D Visuals</span></div>
+        </div>
+        <div class="compare-grid">
+          <div class="compare-pane pane-ours">
+            <div class="pane-label"><span>Our App (M0) · Desktop Chase View</span><span>15-desktop-chase-view.png</span></div>
+            <div class="img-frame cover" data-caption="Our App (M0) Chase View: Hatchback is two stacked un-beveled blue boxes with zero rear glass, zero cast/contact shadow (appears floating), tiny red-square plate, flat gray tarmac, monolithic brown walls.">
+              <img src="assets/ours/15-desktop-chase-view.png" alt="Our app chase view showing blocky blue box car and flat gray ground" />
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <ul class="compare-points">
+              <li><strong>Two stacked cubes</strong>: The hatchback has vertical 90° pillars, zero rear window glass, zero wheel-arch shading, and looks pasted onto the screen because there is <strong>zero contact shadow</strong> underneath.</li>
+              <li><strong>Flat single-color surfaces everywhere</strong>: tarmac has zero grain/noise, sky has zero atmospheric gradient, and background towers are featureless flat brown rectangles.</li>
+              <li>In Top-Down view (<code>12-desktop-lbay-topdown.png</code>), the LGV van is literally an untextured solid gray rectangle!</li>
+            </ul>
+          </div>
+          <div class="compare-pane pane-bench">
+            <div class="pane-label"><span>Web3D Gold Standard · Slow Roads (Three.js 60 FPS)</span><span>slowroads-daylight.jpg</span></div>
+            <div class="img-frame cover" data-caption="Slow Roads (Browser Three.js at 60 FPS): Achieves breathtaking visual polish under strict WebGL budgets via atmospheric sky-dome gradient, horizon fog, procedural asphalt grain, dark AO contact shadow under the car, and clean tapered low-poly greenhouse proportions.">
+              <img src="assets/web3d/slowroads-daylight.jpg" alt="Slow Roads stylized Three.js 3D daylight driving scene" />
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <ul class="compare-points">
+              <li><strong>Zero high-poly models needed!</strong> <em>Slow Roads</em> and <em>PolyTrack</em> prove you can look astonishing under <code>&lt;50k</code> triangles by nailing 5 cheap ingredients:
+                <strong>(1) Tapered greenhouse silhouette + dark reflective glass</strong>,
+                <strong>(2) Soft dark blob/AO contact shadow plane under the chassis</strong>,
+                <strong>(3) Procedural canvas asphalt grain + tire wear marks</strong>,
+                <strong>(4) Vertical sky-dome gradient + matching exponential horizon fog</strong>,
+                <strong>(5) Warm directional sunlight + cool sky hemisphere fill</strong>.
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="compare-footer">
+          <strong>Root Cause:</strong> <code>vehicleBuilder.ts</code> uses un-tapered <code>BoxGeometry</code> primitives and <code>partBYardBuilder.ts</code> uses flat <code>MeshStandardMaterial</code> colors with no canvas noise textures, sky shader, or chassis contact shadow. <strong>Fix:</strong> Extruded chamfered profiles + dark glass + fake AO contact shadow quad (1 draw call!) + procedural 512px canvas asphalt &amp; HK estate facade textures.
+        </div>
+      </article>
+
+      <!-- TEARDOWN 7 -->
+      <article class="compare-card">
+        <div class="compare-header">
+          <div class="compare-title"><span>#7</span> Desktop Touch Clutter &amp; Missing Keyboard Control Hints</div>
+          <div style="display:flex;gap:6px;"><span class="pill pill-p1">P1 High</span><span class="pill pill-cat">Desktop Adaptive HUD</span></div>
+        </div>
+        <div class="compare-grid">
+          <div class="compare-pane pane-ours">
+            <div class="pane-label"><span>Our App (M0) · Desktop LGV Van Cockpit</span><span>11-desktop-lbay-van-cockpit.png</span></div>
+            <div class="img-frame cover" data-caption="Our App (M0) Desktop: Mobile virtual steering wheel, huge empty Brake/Throttle touch pads (covering the right mirror!), and yellow 3D wheel marker colliding straight over the white legal footer text.">
+              <img src="assets/ours/11-desktop-lbay-van-cockpit.png" alt="Our app desktop LGV cockpit with touch clutter and text collision" />
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <ul class="compare-points">
+              <li>Desktop users (Surface Pro / laptop keyboard players) are forced to stare at <strong>touch-only steering wheels and giant empty pedal boxes</strong> that overlap the right wing mirror!</li>
+              <li>Zero keyboard keycap hints anywhere on screen (users have no idea <code>Q/E</code> glance, <code>Space</code> handbrake, <code>R/D/1–5</code> shift, or <code>Z/X</code> signal).</li>
+              <li>Bottom yellow 3D steering wheel marker literally collides with the bottom white disclaimer text (<code>行政區政府運</code>).</li>
+            </ul>
+          </div>
+          <div class="compare-pane pane-bench">
+            <div class="pane-label"><span>Benchmark · City Car Driving RHD Track Test HUD</span><span>ccd-rhd-track-test.jpg</span></div>
+            <div class="img-frame cover" data-caption="City Car Driving RHD Track Test: Compact circular speedo/RPM top-left, sleek minimal pedal-pressure telemetry bars (clutch/brake/gas) and H-pattern gear indicator at bottom—leaving 90%+ of the windshield and mirrors completely unobstructed.">
+              <img src="assets/pc/ccd-rhd-track-test.jpg" alt="City Car Driving RHD cockpit with minimal desktop telemetry HUD" />
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <ul class="compare-points">
+              <li><strong>Adaptive Input Detection</strong>: On <code>(pointer: fine)</code> desktop devices (until touch input occurs), auto-hide virtual touch wheel &amp; touch pedals, replacing them with a sleek, ultra-compact <strong>telemetry + keycap bar</strong> (speed, gear, clutch/brake/gas micro-bars, <code>W/S</code> <code>A/D</code> <code>Space</code> <code>Q/E</code> <code>M</code>).</li>
+              <li>Look how much cleaner the bottom of the screen becomes: <strong>zero overlap with the right wing mirror</strong> and zero text collisions!</li>
+            </ul>
+          </div>
+        </div>
+        <div class="compare-footer">
+          <strong>Root Cause:</strong> <code>App.tsx</code> renders touch widgets unconditionally regardless of input device capability. <strong>Fix:</strong> Auto-detect <code>coarse</code> vs <code>fine</code> pointer (with manual override in Setup) → sleek compact desktop telemetry + keybind pill bar vs. spacious translucent touch controls on iPhone/tablet.
+        </div>
+      </article>
+
+      <!-- TEARDOWN 8 -->
+      <article class="compare-card">
+        <div class="compare-header">
+          <div class="compare-title"><span>#8</span> Zero HK Yard Landmarks, Missing 1.4m Cone Poles &amp; Zero Active Drill Guidance</div>
+          <div style="display:flex;gap:6px;"><span class="pill pill-p1">P1 High</span><span class="pill pill-cat">HK Authenticity &amp; Onboarding</span></div>
+        </div>
+        <div class="compare-grid">
+          <div class="compare-pane pane-ours">
+            <div class="pane-label"><span>Our App (M0) · Bare Unnamed Yard</span><span>08-desktop-glance-right.png</span></div>
+            <div class="img-frame cover" data-caption="Our App (M0): Short stubby cones disappear below the door sill; blank gray ground with zero station signage, zero yellow kerbs, zero HK water barriers or public housing context, and zero indication of what task you are supposed to do.">
+              <img src="assets/ours/08-desktop-glance-right.png" alt="Our app bare untextured Part B yard" />
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <ul class="compare-points">
+              <li><strong>Short stump cones break HK <code>睇位</code></strong>: As soon as you pull next to a bay, our 0.5m cones drop below the hood and door sill!</li>
+              <li><strong>Zero station identification</strong>: Where is S-Bay vs. L-Bay vs. 3-Point Turn vs. 15% Slope? There are no painted bay labels, no blue/white HK station signposts, and no active drill objective card.</li>
+              <li><strong>Zero Hong Kong atmosphere</strong>: Missing iconic yellow-painted kerbs, pale-blue government railings, red/white water barriers (<code>水馬</code>), LGV yellow ground lettering, and HK public housing estate silhouettes.</li>
+            </ul>
+          </div>
+          <div class="compare-pane pane-bench">
+            <div class="pane-label"><span>Real HK Exam Yard · Ankor Driving School Part B LGV</span><span>hk-ankor-lgv-cone-pole-cue.jpg</span></div>
+            <div class="img-frame cover" data-caption="Real HK Driving School Part B Yard (Ankor Driving School): Tall red-and-white striped pole rising from each traffic cone ('雪糕筒棍在窗邊出現時就扭盡左軚'), light concrete yard surface, painted yellow kerbs, red water barriers, and authentic HK '學' learner plate.">
+              <img src="assets/hk-videos/hk-ankor-lgv-cone-pole-cue.jpg" alt="Real HK Part B LGV yard with cone pole and yellow kerbs" />
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <ul class="compare-points">
+              <li>Look at the literal instructor subtitle in the real HK video: <strong>「雪糕筒棍在窗邊出現時就扭盡左軚」</strong> (<em>"Turn full left lock when the cone pole appears at the window edge"</em>). Adding <strong>1.4m red/white striped fiberglass poles</strong> to our Part B cones immediately enables authentic HK sightline practice!</li>
+              <li>Add bright concrete/asphalt contrast, yellow kerbs, painted <code>LGV</code> / <code>S位</code> / <code>L位</code> bay stencils, pale-blue HK railings, red <code>水馬</code> jersey barriers, and a compact <strong>Guided Step Banner</strong> (<code>步驟 1/4：拉手掣 → 入後波 (R) → 打左燈</code>) that auto-hides in Mock Exam mode.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="compare-footer">
+          <strong>Root Cause:</strong> <code>partBYardBuilder.ts</code> builds bare minimum geometric stubs without vertical sighting poles, yard signage, or HK architectural decals. <strong>Fix:</strong> Upgrade cones to HK pole-cones, add yard signage + painted ground stencils + HK concrete/kerb/railing palette, and add a non-intrusive Guided Mode Drill Objective Card.
+        </div>
+      </article>
+
+      <!-- TEARDOWN 9 -->
+      <article class="compare-card">
+        <div class="compare-header">
+          <div class="compare-title"><span>#9</span> Semantic Color Misuse on Digital Yellow Sheet (黃紙)</div>
+          <div style="display:flex;gap:6px;"><span class="pill pill-p1">P1 High</span><span class="pill pill-cat">Exam Feedback UX</span></div>
+        </div>
+        <div class="compare-grid">
+          <div class="compare-pane pane-ours">
+            <div class="pane-label"><span>Our App (M0) · Yellow Sheet Mid-Drill (EN)</span><span>14-desktop-yellowsheet-en.png</span></div>
+            <div class="img-frame cover" data-caption="Our App (M0) Yellow Sheet: 'IN PROGRESS' badge is bright crimson red—visually identical to FAIL—and the primary 'Retry this drill' button is also crimson red. The thick black disclaimer box repeats the permanent footer disclaimer.">
+              <img src="assets/ours/14-desktop-yellowsheet-en.png" alt="Our app Yellow Sheet modal with red IN PROGRESS badge" />
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <ul class="compare-points">
+              <li><strong>Red = Failure in every UI</strong>: Styling <code>IN PROGRESS</code> / <code>進行中</code> in bright crimson red tricks learners into thinking they already failed before completing the drill!</li>
+              <li><strong>Destructive-colored CTA</strong>: <code>Retry this drill</code> / <code>即時重練此項目</code> is also crimson red instead of a crisp energetic primary amber/blue action button.</li>
+              <li><strong>Wasted vertical viewport</strong>: On iPhone landscape (<code>05-iphone-yellowsheet.png</code>), the giant black legal box pushes half the TD 553 table off-screen—move the disclaimer to a sleek 1-line subtle footer note inside the sheet.</li>
+            </ul>
+          </div>
+          <div class="compare-pane pane-bench">
+            <div class="pane-label"><span>Our App (M0) · iPhone Landscape Yellow Sheet</span><span>05-iphone-yellowsheet.png</span></div>
+            <div class="img-frame cover" data-caption="Our App (M0) iPhone Yellow Sheet: The authentic TD 553 golden-yellow paper aesthetic is genuinely delightful! Fixing semantic badge colors (Sky Blue = In Progress, Emerald = Pass, Crimson = Fail) and compacting the header will make it shine on mobile.">
+              <img src="assets/ours/05-iphone-yellowsheet.png" alt="Our app iPhone Yellow Sheet modal" />
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <ul class="compare-points">
+              <li><strong>Preserve what already works!</strong> The warm cream/amber paper aesthetic modeled on HK's real TD 553 Yellow Sheet (<code>黃紙</code>) is already our most memorable, authentic UI element.</li>
+              <li><strong>Semantic Status System</strong>:
+                <span class="pill pill-p2">進行中 In Progress (Sky Blue)</span>
+                <span class="pill pill-good">合格 PASS (Emerald)</span>
+                <span class="pill pill-p0">不及格 FAIL (Crimson)</span>.
+              </li>
+              <li>Add a <strong>"Next Drill →"</strong> button beside <strong>"Retry Drill"</strong> (amber primary) and highlight faulted rows with expandable 1-line HK instructor coaching tips (e.g., <em>"B6 撞雪糕筒：倒後鏡見左後轆近白線時早半秒回直軚"</em>).</li>
+            </ul>
+          </div>
+        </div>
+        <div class="compare-footer">
+          <strong>Root Cause:</strong> <code>YellowSheetModal.tsx</code> maps both <code>in_progress</code> and <code>fail</code> to the same crimson CSS class. <strong>Fix:</strong> Strict 3-state semantic badges, compact 1-line disclaimer, expandable coaching tips per ticked fault, and instant one-tap Retry / Next Station loop.
+        </div>
+      </article>
+
+      <!-- TEARDOWN 10 -->
+      <article class="compare-card">
+        <div class="compare-header">
+          <div class="compare-title"><span>#10</span> HUD Density &amp; Visual Hierarchy Overload on Small Screens</div>
+          <div style="display:flex;gap:6px;"><span class="pill pill-p2">P2 Polish</span><span class="pill pill-cat">HUD Minimalism</span></div>
+        </div>
+        <div class="compare-grid">
+          <div class="compare-pane pane-ours">
+            <div class="pane-label"><span>Our App (M0) · 6 Floating Opaque Panels + Topbar</span><span>04-iphone-customizer.png</span></div>
+            <div class="img-frame cover" data-caption="Our App (M0) Customizer Overlay: Shows 6 separate dark bordered panel boxes plus a 2-sided topbar and bottom legal bar competing for space on an 844×390 iPhone screen.">
+              <img src="assets/ours/04-iphone-customizer.png" alt="Our app HUD customizer showing 6 heavy panel boxes" />
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <ul class="compare-points">
+              <li><strong>Heavy dark rectangular wrappers</strong> surround every control group (Glance box, Indicator box, Wheel+Speedo box, Gear bar, Clutch+Starter box, Pedal box), eating >32% of screen pixels with dark navy borders.</li>
+              <li><strong>6 top-right buttons</strong> (<code>自訂</code> <code>教學輔助</code> <code>黃紙</code> <code>即時重試</code> <code>EN</code> <code>⚙</code>) sit permanently exposed even while actively reversing—<code>自訂</code> (Customize) and <code>EN</code> (Language) belong inside <code>⚙</code> Settings!</li>
+            </ul>
+          </div>
+          <div class="compare-pane pane-bench">
+            <div class="pane-label"><span>Benchmark · Driving School Evo Transparent Controls</span><span>driving-school-evo-cockpit.jpg</span></div>
+            <div class="img-frame cover" data-caption="Driving School Simulator Evo: Ghosted translucent steering wheel and pedals with zero heavy rectangular wrapper cards; compact circular icon toggles keep the windshield and mirrors wide open.">
+              <img src="assets/mobile/driving-school-evo-cockpit.jpg" alt="Driving School Simulator Evo translucent mobile cockpit HUD" />
+              <span class="zoom-hint">Click to zoom</span>
+            </div>
+            <ul class="compare-points">
+              <li><strong>Trim permanent top-right HUD to 3 crisp buttons</strong>: <code>重試 Retry</code> · <code>黃紙 Sheet</code> · <code>⚙ Menu</code> (moving Customize, Language, Guided toggle, Vehicle, Camera, and Audio cleanly into the tabbed Menu!).</li>
+              <li><strong>Eliminate card wrappers on touch controls</strong>: render translucent floating wheel, pedals, and slim vertical gear stalk directly over the 3D scene—matching <em>Dr. Driving 2</em>, <em>CPM2</em>, and <em>Driving School Evo</em>.</li>
+              <li><strong>Move legal disclaimer out of permanent gameplay viewport</strong> into the splash/about &amp; Yellow Sheet footer so the bottom edge is completely clean!</li>
+            </ul>
+          </div>
+        </div>
+        <div class="compare-footer">
+          <strong>Root Cause:</strong> Every HUD widget was styled with solid dark panel backgrounds and all secondary actions were placed in the persistent header. <strong>Fix:</strong> 3-button minimalist topbar, borderless translucent touch controls, and 1-tap HUD opacity presets (40% / 70% / 100%).
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 3. COMPLETE BENCHMARK GALLERY & VIDEO REFERENCE INDEX                 -->
+  <!-- ===================================================================== -->
+  <section id="gallery">
+    <div class="section-head">
+      <div>
+        <div class="section-num">Section 03 · Complete Visual Evidence &amp; Sources</div>
+        <h2>Benchmark Screenshot Gallery &amp; Video Reference Index</h2>
+        <p class="section-desc">Every real competitor screenshot, Web3D reference, PC driving sim frame, and Hong Kong Part B (乙部試) video inspected in this study—filterable by category with direct source links and concrete UI/UX takeaways.</p>
+      </div>
+    </div>
+
+    <div class="filter-bar" role="tablist">
+      <button class="filter-btn active" data-filter="all">All References (25)</button>
+      <button class="filter-btn" data-filter="mobile">Mobile Driving Sims (6)</button>
+      <button class="filter-btn" data-filter="web3d">Web3D / Three.js (5)</button>
+      <button class="filter-btn" data-filter="pc">PC Driving Sims (6)</button>
+      <button class="filter-btn" data-filter="hk">HK Part B Real Yards (8)</button>
+    </div>
+
+    <div class="gallery-grid" id="refGallery">
+      <!-- MOBILE -->
+      <article class="ref-card" data-cat="mobile">
+        <div class="img-frame cover" data-caption="Car Parking Multiplayer 2 — Audi RS7 Cockpit View: All 3 mirrors visible simultaneously, crisp white-outline sculpted pedals, handbrake icon, and integrated dash cluster.">
+          <img src="assets/mobile/cpm2-cockpit.jpg" alt="Car Parking Multiplayer 2 cockpit" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-cat">Mobile Sim</span><span style="font-size:12px;color:var(--text-dim);">Car Parking Multiplayer 2</span></div>
+          <h4 class="ref-title">3-Mirror Single-Screen Framing + Clean Pedal Silhouettes</h4>
+          <p class="ref-lesson">Shows left wing, interior rear-view, and right wing mirrors inside one wide cockpit view; distinct short-wide brake vs. tall-tapered accelerator outlines float with zero dark card backgrounds.</p>
+          <div class="ref-src"><a href="https://www.youtube.com/watch?v=OJfeG32Kp2k" target="_blank" rel="noopener">Source: YouTube · CPM2 Cockpit Gameplay</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="mobile">
+        <div class="img-frame cover" data-caption="Car Parking Multiplayer 2 — Clean In-Game Chase HUD: Translucent steering chevrons, circular gear 'D' button, tilted handbrake lever icon, and distinct brake/throttle outlines.">
+          <img src="assets/mobile/cpm2-chase-hud.jpg" alt="Car Parking Multiplayer 2 chase view HUD" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-cat">Mobile Sim</span><span style="font-size:12px;color:var(--text-dim);">Car Parking Multiplayer 2</span></div>
+          <h4 class="ref-title">Right-Thumb Ergonomic Cluster (Pedals + Handbrake + Gear)</h4>
+          <p class="ref-lesson">Places Brake, Throttle, Handbrake lever icon, and circular Gear pill in a tight ergonomic arc reachable by the right thumb without looking away from the car's rear corners.</p>
+          <div class="ref-src"><a href="https://www.youtube.com/watch?v=OJfeG32Kp2k" target="_blank" rel="noopener">Source: YouTube · CPM2 In-Game Frame</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="mobile">
+        <div class="img-frame cover" data-caption="Driving School Sim (Ovidiu Pop) — Cockpit View: Sculpted metallic drilled brake/throttle pedals, vertical R/D shifter stalk on the right edge, crisp turn signal &amp; hazard icons on the left.">
+          <img src="assets/mobile/driving-school-sim-cockpit.jpg" alt="Driving School Sim cockpit" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-cat">Mobile Sim</span><span style="font-size:12px;color:var(--text-dim);">Driving School Sim (Ovilex)</span></div>
+          <h4 class="ref-title">Tactile Vertical Gear Stalk &amp; Sculpted Aluminum Pedals</h4>
+          <p class="ref-lesson">A vertical slide-up/down <code>R / N / D</code> lever on the right edge mirrors a real car's physical shifter and takes 70% less horizontal width than our 5-button bottom gear bar.</p>
+          <div class="ref-src"><a href="https://modyolo.com/wp-content/uploads/2021/10/driving-school-sim-2020-5.jpg" target="_blank" rel="noopener">Source: Driving School Sim 2020 Screenshot</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="mobile">
+        <div class="img-frame cover" data-caption="Driving School Simulator Evo — Cockpit HUD: Near-side wing mirror angled down-and-back showing rear body edge + road, ghosted translucent steering wheel &amp; chevron pedals, clean fault counter (2/10) top-left.">
+          <img src="assets/mobile/driving-school-evo-cockpit.jpg" alt="Driving School Simulator Evo cockpit" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-cat">Mobile Sim</span><span style="font-size:12px;color:var(--text-dim);">Driving School Simulator Evo</span></div>
+          <h4 class="ref-title">Translucent Ghost Controls + Solid A-Pillar Joinery</h4>
+          <p class="ref-lesson">Ghosted 45% opacity steering wheel and chevron pedals let you see the wing mirror and door sill straight through the controls; fault badge (<code>✕ 2/10</code>) sits cleanly top-left.</p>
+          <div class="ref-src"><a href="https://i.pinimg.com/originals/85/14/33/8514338796baf7385499799076a108ea.jpg" target="_blank" rel="noopener">Source: Driving School Simulator Evo Gameplay</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="mobile">
+        <div class="img-frame cover" data-caption="Dr. Driving 2 — Minimal Mobile HUD: Unmistakable sculpted brake &amp; tall ribbed throttle pedals, high-contrast leather wheel, whisper-clean top mission badge ('School Zone') and centered 45 km/h readout.">
+          <img src="assets/mobile/dr-driving-2-hud.webp" alt="Dr. Driving 2 mobile HUD" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-cat">Mobile Sim</span><span style="font-size:12px;color:var(--text-dim);">Dr. Driving 2 (SUD Inc.)</span></div>
+          <h4 class="ref-title">Gold-Standard Small-Phone Legibility &amp; Zero Clutter</h4>
+          <p class="ref-lesson">Proves why a tiny mobile driving game feels ultra-responsive: bold sculptural pedals, zero rectangular panel cards, single mission pill top-left, and clean bottom-center numeric speed.</p>
+          <div class="ref-src"><a href="https://fastly.mwm-storage.mwmcdn.com/raw_files/25dd039b-6a20-4f55-98f3-3b4aed1a71fb?height=1280&format=webp" target="_blank" rel="noopener">Source: Dr. Driving 2 In-Game Capture</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="mobile">
+        <div class="img-frame cover" data-caption="Dr. Driving Classic — Single-Wheel Cockpit: Uses ONE interactive steering wheel integrated directly with the dashboard rather than duplicating a 3D wheel and a 2D touch wheel.">
+          <img src="assets/mobile/dr-driving-1-cockpit.jpg" alt="Dr. Driving classic cockpit" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-cat">Mobile Sim</span><span style="font-size:12px;color:var(--text-dim);">Dr. Driving Classic</span></div>
+          <h4 class="ref-title">Never Duplicate 3D + 2D Steering Wheels</h4>
+          <p class="ref-lesson">Integrates physical gauges directly into the lower dashboard and shows ONE steering wheel—eliminating the visual confusion our current app creates with two wheels spinning simultaneously.</p>
+          <div class="ref-src"><a href="https://i.pinimg.com/originals/e7/7e/30/e77e3076f542433aeeb5fef8ad693dd3.jpg" target="_blank" rel="noopener">Source: Dr. Driving Gameplay Capture</a></div>
+        </div>
+      </article>
+
+      <!-- WEB3D -->
+      <article class="ref-card" data-cat="web3d">
+        <div class="img-frame cover" data-caption="Slow Roads (Sunset) — Three.js 60 FPS: Atmospheric multi-stop sky gradient, horizon haze, sculpted white low-poly coupe with dark recessed glass, soft ground shadow, and whisper-quiet floating typography HUD.">
+          <img src="assets/web3d/slowroads-sunset.jpg" alt="Slow Roads sunset Three.js" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-p1">Web3D · Three.js</span><span style="font-size:12px;color:var(--text-dim);">Slow Roads (slowroads.io)</span></div>
+          <h4 class="ref-title">Atmospheric Sky Gradient + Minimalist Typographic HUD</h4>
+          <p class="ref-lesson">Zero heavy boxes: floating tabular numerals (<code>49.9 KILOMETERS PER HOUR</code>), tiny bottom drawer labels, and rich sky/fog lighting make pure Three.js feel like an indie console release.</p>
+          <div class="ref-src"><a href="https://www.youtube.com/watch?v=CExz4Q9sct8" target="_blank" rel="noopener">Source: YouTube · Slow Roads 4K 60FPS Walkthrough</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="web3d">
+        <div class="img-frame cover" data-caption="Slow Roads (Daylight) — Bright Clear Sky &amp; Contact Shadow: Shows how pale horizon-to-azure sky dome + textured road shoulder + grounded directional shadow make a simple white car silhouette look genuinely solid.">
+          <img src="assets/web3d/slowroads-daylight.jpg" alt="Slow Roads daylight Three.js" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-p1">Web3D · Three.js</span><span style="font-size:12px;color:var(--text-dim);">Slow Roads (Daylight)</span></div>
+          <h4 class="ref-title">Daylight Palette &amp; Grounded Chassis Contact Shadows</h4>
+          <p class="ref-lesson">Directly applicable to our bright Hong Kong daytime Part B yard: subtle asphalt grain + warm sun key light + dark chassis contact shadow instantly removes the "floating plastic toy" feel.</p>
+          <div class="ref-src"><a href="https://www.youtube.com/watch?v=CExz4Q9sct8" target="_blank" rel="noopener">Source: YouTube · Slow Roads Daylight Frame</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="web3d">
+        <div class="img-frame cover" data-caption="Slow Roads (Dusk) — Emissive Taillights &amp; Headlight Cones: Subtle emissive brake/tail strips and yellow rear license plate instantly anchor car orientation in Chase View.">
+          <img src="assets/web3d/slowroads-dusk-headlights.jpg" alt="Slow Roads dusk headlights" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-p1">Web3D · Three.js</span><span style="font-size:12px;color:var(--text-dim);">Slow Roads Demo</span></div>
+          <h4 class="ref-title">Emissive Light Bars &amp; Crisp Rear License Plate Anchoring</h4>
+          <p class="ref-lesson">Recessed red brake light strips and a crisp HK yellow rear plate (<code>AB 1234</code> + red <code>學</code> badge) immediately telegraph braking, reversing (white reverse lamps), and turning signals.</p>
+          <div class="ref-src"><a href="https://www.youtube.com/watch?v=r3K4NScTyi0" target="_blank" rel="noopener">Source: YouTube · Slow Roads 60FPS Demo</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="web3d">
+        <div class="img-frame cover" data-caption="PolyTrack (Three.js) — Crisp Stylized Low-Poly Proportions: High-contrast road stripes, clean faceted silhouette, sky dome clouds, and clear spatial horizon depth under strict WebGL budgets.">
+          <img src="assets/web3d/polytrack-stylized.webp" alt="PolyTrack stylized low poly Three.js" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-p1">Web3D · Three.js</span><span style="font-size:12px;color:var(--text-dim);">PolyTrack</span></div>
+          <h4 class="ref-title">Intentional Stylized Low-Poly Craft (Zero Uncanny Mess)</h4>
+          <p class="ref-lesson">Proves low-poly looks deliberate and handsome when paired with clean chamfered forms, cohesive color harmony, sky clouds, and crisp edge lines—instead of raw gray/brown rectangles.</p>
+          <div class="ref-src"><a href="https://i.pinimg.com/originals/3d/0e/8b/3d0e8bcdee78cb2090547042823007e8.webp" target="_blank" rel="noopener">Source: PolyTrack WebGL Screenshot</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="web3d">
+        <div class="img-frame cover" data-caption="PolyTrack — Directional Cast Shadows &amp; Kerb Contrast: Notice how a crisp shadow directly beneath the car plus red-and-white kerb stripes instantly communicate wheel-to-edge clearance.">
+          <img src="assets/web3d/polytrack-shadows.jpg" alt="PolyTrack shadows and kerb contrast" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-p1">Web3D · Three.js</span><span style="font-size:12px;color:var(--text-dim);">PolyTrack</span></div>
+          <h4 class="ref-title">Shadows + Painted Kerbs = Instant Spatial Judgment</h4>
+          <p class="ref-lesson">A grounded shadow under the vehicle isn't just pretty—it gives learners crucial depth cues for how close their tires are to a bay line or kerb during S-bay and 3-point turn maneuvers.</p>
+          <div class="ref-src"><a href="https://i.pinimg.com/originals/6b/e5/cc/6be5cce28c028934aa3fe66377171b11.jpg" target="_blank" rel="noopener">Source: PolyTrack Gameplay Screenshot</a></div>
+        </div>
+      </article>
+
+      <!-- PC SIMS -->
+      <article class="ref-card" data-cat="pc">
+        <div class="img-frame cover" data-caption="City Car Driving — RHD Track Test: Authentic right-hand-drive exam yard with red-and-white striped stanchions, warm backlit instrument dials, compact H-pattern gear HUD, and micro pedal-pressure bars.">
+          <img src="assets/pc/ccd-rhd-track-test.jpg" alt="City Car Driving RHD track test" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-p2">PC Exam Sim</span><span style="font-size:12px;color:var(--text-dim);">City Car Driving (RHD)</span></div>
+          <h4 class="ref-title">RHD Exam Yard + Non-Intrusive Desktop Telemetry</h4>
+          <p class="ref-lesson">Closest PC cousin to HK Part B: shows right-hand-drive cockpit framing, striped vertical parking poles, glowing in-dash gauges, and whisper-small pedal/gear indicators for keyboard &amp; wheel users.</p>
+          <div class="ref-src"><a href="https://www.youtube.com/watch?v=RZ-LiBMIhLw" target="_blank" rel="noopener">Source: YouTube · CCD Advanced RHD Track Test</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="pc">
+        <div class="img-frame cover" data-caption="City Car Driving 2.0 — Exam Objective Card &amp; Interior Cabin: Clean top-right task card (goal, errors 0/3, timer), circular gauge bottom-right, and opaque cabin interior during shoulder glance.">
+          <img src="assets/pc/ccd2-exam-interior-hud.jpg" alt="City Car Driving 2.0 exam HUD" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-p2">PC Exam Sim</span><span style="font-size:12px;color:var(--text-dim);">City Car Driving 2.0</span></div>
+          <h4 class="ref-title">Active Exam Objective Card + Clean Fault Counter</h4>
+          <p class="ref-lesson">Replaces vague free-roam ambiguity with a crisp top-right card stating the active maneuver, live minor/serious fault count, and elapsed time—leaving the windshield spotless.</p>
+          <div class="ref-src"><a href="https://www.youtube.com/watch?v=F4-RAb7EgmA" target="_blank" rel="noopener">Source: YouTube · CCD 2.0 Strict Driving Exam</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="pc">
+        <div class="img-frame cover" data-caption="City Car Driving — Ideal Mirror Aspect &amp; Horizon Alignment: Notice how both wing mirror and rear-view mirror show ~1/3 sky, ~2/3 road &amp; kerb, with clean thin bezels mounted flush to the A-pillar and windshield.">
+          <img src="assets/pc/ccd-cockpit-mirrors.jpg" alt="City Car Driving cockpit mirrors" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-p2">PC Exam Sim</span><span style="font-size:12px;color:var(--text-dim);">City Car Driving</span></div>
+          <h4 class="ref-title">1/3 Sky · 2/3 Road Mirror Pitch Calibration</h4>
+          <p class="ref-lesson">Demonstrates proper mirror bezel proportions (slim, rounded, mounted on stalks—never thick CRT TV blocks) and horizon pitch so you actually see rear kerbs and markings instead of empty sky.</p>
+          <div class="ref-src"><a href="https://www.youtube.com/watch?v=F4-RAb7EgmA" target="_blank" rel="noopener">Source: YouTube · CCD Cockpit POV</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="pc">
+        <div class="img-frame cover" data-caption="Euro Truck Simulator 2 — Physical Dual Mirrors &amp; Glowing Dash Cluster: Main + wide-angle wing mirror aimed cleanly down the flank (15% body / 85% road), plus crystal-clear in-dash gear, speed, and red (P) handbrake lamp.">
+          <img src="assets/pc/ets2-cockpit-mirrors.jpg" alt="Euro Truck Simulator 2 cockpit mirrors" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-p2">PC Sim Gold Standard</span><span style="font-size:12px;color:var(--text-dim);">Euro Truck Simulator 2</span></div>
+          <h4 class="ref-title">In-Dash Diegetic Status (Speed, Gear, Red (P) Lamp)</h4>
+          <p class="ref-lesson">A crisp canvas-textured in-dash instrument cluster displaying live speed, gear (<code>P/R/N/D</code>), blinking green turn arrows, and bright red <code>(P)</code> handbrake light reduces HUD clutter dramatically.</p>
+          <div class="ref-src"><a href="https://i.pinimg.com/originals/79/ef/7e/79ef7ef0423a871096f418eea686b6c6.jpg" target="_blank" rel="noopener">Source: ETS2 Cockpit Reference</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="pc">
+        <div class="img-frame cover" data-caption="Euro Truck Simulator 2 — F2 Virtual Mirror PIP + Route Advisor: The industry's #1 solution to single-monitor far-side mirror visibility—a crisp floating virtual mirror pinned to the far-side top corner.">
+          <img src="assets/pc/ets2-f2-virtual-mirror-hud.jpg" alt="ETS2 F2 virtual mirror and route advisor" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-p2">PC Sim Gold Standard</span><span style="font-size:12px;color:var(--text-dim);">ETS2 · F2 Virtual Mirror</span></div>
+          <h4 class="ref-title">The F2 Virtual Far-Side Mirror Blueprint</h4>
+          <p class="ref-lesson">Directly solves our #1 blocker: keep the physical RHD right mirror &amp; rear-view mirror in 3D, and project our already-rendered <code>leftWing</code> WebGLRenderTarget into a sleek, toggleable top-left HUD PIP mirror!</p>
+          <div class="ref-src"><a href="https://i.pinimg.com/originals/db/26/c7/db26c7282a6a1fb33d1929ba2c422582.jpg" target="_blank" rel="noopener">Source: ETS2 F2 Mirror + Route Advisor HUD</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="pc">
+        <div class="img-frame cover" data-caption="BeamNG.drive — PBR Material Separation: Matte rubber tires, semi-gloss painted body panels, dark reflective glass, and subtle surface roughness contrast make vehicles feel weighty and real.">
+          <img src="assets/pc/beamng-lighting-materials.jpg" alt="BeamNG.drive vehicle materials and lighting" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-p2">PC Physics Sim</span><span style="font-size:12px;color:var(--text-dim);">BeamNG.drive</span></div>
+          <h4 class="ref-title">Material Roughness Hierarchy (Paint vs. Trim vs. Glass vs. Rubber)</h4>
+          <p class="ref-lesson">Giving paint clearcoat specular sheen (<code>roughness: 0.25</code>), tires matte rubber (<code>0.9</code>), glass dark low-roughness reflection (<code>0.08</code>), and trim satin charcoal elevates even simple geometry immediately.</p>
+          <div class="ref-src"><a href="https://store.steampowered.com/app/284160/BeamNGdrive/" target="_blank" rel="noopener">Source: Steam Official · BeamNG.drive</a></div>
+        </div>
+      </article>
+
+      <!-- HK PART B REAL VIDEOS -->
+      <article class="ref-card" data-cat="hk" id="vid-faisir">
+        <div class="img-frame cover" data-caption="Real HK LGV Part B (Fai Sir · Wing Hau Street): Look at the LEFT WING MIRROR—only ~18% shows the van's side body while ~82% is angled downward showing the crisp white bay line, kerb, and red/white cone behind! Plus caption '拉手掣 後波 打左燈'.">
+          <img src="assets/hk-videos/hk-faisir-van-mirror-sightline.jpg" alt="Fai Sir HK HiAce left wing mirror sightline" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-good">HK 乙部試 Real Sightline</span><span style="font-size:12px;color:var(--text-dim);">Fai Sir · Wing Hau St</span></div>
+          <h4 class="ref-title">Exact HK Left Wing Mirror Calibration (18% Body / 82% Line &amp; Cone)</h4>
+          <p class="ref-lesson">The single most important reference in this entire study: shows the exact downward pitch needed in a wing mirror so learners can track the white bay line and cone pole during S-bay/L-bay reversing.</p>
+          <div class="ref-src"><a href="https://www.youtube.com/watch?v=Ap9N7BNn4vU" target="_blank" rel="noopener">Source: YouTube · [Fai Sir] Ch.33 VAN 永孝 乙部</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="hk">
+        <div class="img-frame cover" data-caption="Real HK LGV Part B (Fai Sir): Tall white marker pole mounted inside the red-and-white traffic cone on textured gray tarmac beside pale-blue Hong Kong municipal railings.">
+          <img src="assets/hk-videos/hk-faisir-van-cone-pole.jpg" alt="Fai Sir HK cone with tall white sighting pole" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-good">HK 乙部試 Real Yard</span><span style="font-size:12px;color:var(--text-dim);">Fai Sir · S-Bay Finish</span></div>
+          <h4 class="ref-title">HK Traffic Cone + Tall White Pole &amp; Pale-Blue Railings</h4>
+          <p class="ref-lesson">Real HK Part B bays use tall white/red poles inserted into cones so drivers can spot bay corners above the tailgate, bordered by unmistakable pale-blue HK government pedestrian railings.</p>
+          <div class="ref-src"><a href="https://www.youtube.com/watch?v=Ap9N7BNn4vU" target="_blank" rel="noopener">Source: YouTube · [Fai Sir] Ch.33 VAN 永孝 乙部</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="hk">
+        <div class="img-frame cover" data-caption="Real HK LGV Part B Yard (Ankor Driving School): Light concrete ground, bright yellow raised kerb strips, white bay lines, and the iconic painted yellow 'LGV' 1-meter stopping box!">
+          <img src="assets/hk-videos/hk-ankor-lgv-yellow-box.jpg" alt="Ankor Driving School HK LGV yellow box" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-good">HK 乙部試 LGV 1m Box</span><span style="font-size:12px;color:var(--text-dim);">Ankor Driving School</span></div>
+          <h4 class="ref-title">Authentic HK LGV 1-Meter Yellow Box + Yellow Kerbs + 水馬</h4>
+          <p class="ref-lesson">Shows real HK driving school yard contrast: light concrete tarmac makes painted yellow kerbs, white bay lines, yellow <code>LGV</code> box, and red water-filled barriers (<code>水馬</code>) pop instantly.</p>
+          <div class="ref-src"><a href="https://www.youtube.com/watch?v=_GVfLXYIyNA" target="_blank" rel="noopener">Source: YouTube · 安佳駕駛學院 輕型貨車 Part B</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="hk">
+        <div class="img-frame cover" data-caption="Real HK LGV Sightline Rule (Ankor Driving School): Caption literally instructs '雪糕筒棍在窗邊出現時就扭盡左軚' — turning full lock the moment the tall striped cone pole hits the passenger window edge.">
+          <img src="assets/hk-videos/hk-ankor-lgv-cone-pole-cue.jpg" alt="Ankor Driving School cone pole window sightline" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-good">HK 乙部試 睇位 Rule</span><span style="font-size:12px;color:var(--text-dim);">Ankor Driving School</span></div>
+          <h4 class="ref-title">Why 1.4m Striped Cone Poles + Real Window Frames Are Mandatory</h4>
+          <p class="ref-lesson">Demonstrates the exact physical cue HK learners memorize: aligning the tall striped cone pole (<code>雪糕筒棍</code>) with the side window frame + dual passenger kerb mirror, plus authentic front <code>學</code> plate.</p>
+          <div class="ref-src"><a href="https://www.youtube.com/watch?v=_GVfLXYIyNA" target="_blank" rel="noopener">Source: YouTube · 安佳駕駛學院 輕型貨車 Part B</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="hk">
+        <div class="img-frame cover" data-caption="Real HK LGV Rear View (Ankor Driving School): Authentic yellow reflective HK rear number plate, red-bordered '學' plate, yellow/white striped kerb, steel drainage grate, and '停車後手掣 N 波' finish rule.">
+          <img src="assets/hk-videos/hk-ankor-lgv-rear-plate.jpg" alt="Ankor Driving School HK van rear plate and kerb" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-good">HK 乙部試 Vehicle Detail</span><span style="font-size:12px;color:var(--text-dim);">Ankor Driving School</span></div>
+          <h4 class="ref-title">Authentic HK Rear Plate, 學 Plate &amp; Finish Protocol</h4>
+          <p class="ref-lesson">Adding real HK white front / yellow rear license plates + crisp red-framed <code>學</code> learner plates instantly transforms generic rectangles into unmistakable Hong Kong test vehicles.</p>
+          <div class="ref-src"><a href="https://www.youtube.com/watch?v=_GVfLXYIyNA" target="_blank" rel="noopener">Source: YouTube · 安佳駕駛學院 輕型貨車 Part B</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="hk">
+        <div class="img-frame cover" data-caption="Real HK S-Bay Parking Speed (WongSir · Pui Ching Rd): Digital speedometer clearly reads '2 km/h' during reverse S-bay parking, surrounded by HK pale-blue street railings and estate backdrop.">
+          <img src="assets/hk-videos/hk-wongsir-sbay-2kmh.jpg" alt="WongSir Pui Ching Road S-bay at 2 km/h" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-good">HK 乙部試 S-Bay</span><span style="font-size:12px;color:var(--text-dim);">WongSir · Pui Ching Rd</span></div>
+          <h4 class="ref-title">Real Reverse Parking Speed = 2–5 km/h (Not 11.7 km/h!)</h4>
+          <p class="ref-lesson">Visual proof of real HK Part B crawl speed: <code>2 km/h</code> on the Prius C dash display. Also confirms the signature HK pale-blue metal perimeter fence and bright cream estate context.</p>
+          <div class="ref-src"><a href="https://www.youtube.com/watch?v=nSrcpjWlfrA" target="_blank" rel="noopener">Source: YouTube · WongSir 培正S泊位 教學</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="hk">
+        <div class="img-frame cover" data-caption="Real HK Slope Start (祖哥學堂): Steep HK hillside test road lined with double yellow lines, grey reflective bollards, and iconic high-rise Hong Kong public housing estates (公屋大廈) in the background.">
+          <img src="assets/hk-videos/hk-joge-slope-yard.jpg" alt="Real HK hillside slope test road with public housing towers" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-good">HK 乙部試 Slope</span><span style="font-size:12px;color:var(--text-dim);">祖哥學堂 · 斜路教室</span></div>
+          <h4 class="ref-title">HK Slope Atmosphere: Double Yellow Lines &amp; Public Housing Skyline</h4>
+          <p class="ref-lesson">Replaces our depressing flat brown background boxes with iconic pale-cream/grey HK high-rise housing silhouettes (procedural window-grid texture), double yellow kerb lines, and striped bollards.</p>
+          <div class="ref-src"><a href="https://www.youtube.com/watch?v=g6bMSGXf-yE" target="_blank" rel="noopener">Source: YouTube · 祖哥學堂 上斜落斜教學</a></div>
+        </div>
+      </article>
+
+      <article class="ref-card" data-cat="hk">
+        <div class="img-frame cover" data-caption="Real HK Manual Clutch Control (拍車男 · 黎師傅): Shows the exact learner feedback loop—watching RPM (~750 idle → ~1500–2000 bite) while coordinating left-foot clutch release and gear shifter.">
+          <img src="assets/hk-videos/hk-clutch-rpm-control.jpg" alt="HK manual clutch and RPM bite control" loading="lazy" />
+          <span class="zoom-hint">Zoom</span>
+        </div>
+        <div class="ref-body">
+          <div class="ref-meta"><span class="pill pill-good">HK 乙部試 吊極力子</span><span style="font-size:12px;color:var(--text-dim);">拍車男 · 棍波極力子</span></div>
+          <h4 class="ref-title">Visualizing 吊極力子 (Clutch Bite) via RPM Dip + Bite-Zone Meter</h4>
+          <p class="ref-lesson">Instead of printing <code>0.00 (0.25-0.65)</code>, show a clean tachometer needle dipping slightly at bite plus an amber-highlighted <strong>摩擦點 (Bite Zone)</strong> band with subtle screen/haptic tremor.</p>
+          <div class="ref-src"><a href="https://www.youtube.com/watch?v=y7_7eiFTKBU" target="_blank" rel="noopener">Source: YouTube · 拍車男 黎師傅棍波極力子</a></div>
+        </div>
+      </article>
+    </div>
+
+    <!-- REAL HK SIGHTLINE CALLOUT -->
+    <div class="section-head" style="margin-top: 48px;">
+      <div>
+        <div class="section-num">Section 03B · Real Hong Kong Part B (乙部試) Sightline Mechanics</div>
+        <h2>The 4 Real Visual Cues (睇位) Every HK Learner Relies On</h2>
+        <p class="section-desc">Synthesized directly from the HK driving instructor videos above—our 3D cockpit, mirrors, and yard MUST physically support all four cues or HK learners cannot transfer muscle memory to the real exam.</p>
+      </div>
+    </div>
+
+    <div class="hk-cue-grid">
+      <div class="cue-card">
+        <h4>1. Wing Mirror Downward Aim (15–20% Body / 80% Road)</h4>
+        <p>Both left and right wing mirrors must angle slightly downward (~10–12° pitch) so the driver simultaneously sees their <strong>rear door handle / flank edge</strong> AND the <strong>rear wheel, white bay line, and kerb</strong>—exactly as demonstrated in Fai Sir's Wing Hau St video.</p>
+      </div>
+      <div class="cue-card">
+        <h4>2. Tall 1.4m Striped Cone Poles (雪糕筒棍)</h4>
+        <p>Real HK test cones have a tall red/white striped fiberglass rod rising ~1.4m high. Learners align this pole with the <strong>passenger window edge, B-pillar, or rear-quarter window</strong> to trigger full lock—impossible with our current 0.5m stump cones.</p>
+      </div>
+      <div class="cue-card">
+        <h4>3. Interior Rear-View Mirror + Horizon Framing</h4>
+        <p>Mounted cleanly on a windshield stalk, framed 1/3 sky and 2/3 rear tarmac/tailgate so learners judge distance to the rear yellow kerb / 1m LGV yellow stopping zone (<code>輕型貨車1米黃格</code>) and rear railings during 3-point turns.</p>
+      </div>
+      <div class="cue-card">
+        <h4>4. Slow Crawl Rhythm (2–5 km/h) + 望鏡望盲點</h4>
+        <p>Every HK Part B maneuver starts stationary (handbrake ON) and executes at <code>2–5 km/h</code> (<code>車慢軚快</code>) with crisp, unmistakable glance-left/right checks and indicator blinks—never runaway 6 km/h idle creep or 11.7 km/h reversing.</p>
+      </div>
+    </div>
+
+    <!-- VIDEO REFERENCE INDEX TABLE -->
+    <div class="section-head" style="margin-top: 42px;">
+      <div>
+        <div class="section-num">Section 03C · Complete Video Reference Index</div>
+        <h2>All 11 Verified Video References (HK Part B + Driving Simulators)</h2>
+        <p class="section-desc">Every video inspected during this research session, with direct clickable URLs, channel attribution, inspected visual frames, key sightline/UI timestamps or sequence moments, and actionable takeaways.</p>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Frame</th>
+            <th>Video Title &amp; Direct URL</th>
+            <th>Channel / Category</th>
+            <th>Key Moments / Timestamps</th>
+            <th>Extracted UI/UX &amp; HK Sightline Takeaways</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><img class="vid-thumb" src="assets/hk-videos/hk-faisir-van-mirror-sightline.jpg" data-caption="Fai Sir Ch.33 VAN Wing Hau St Part B — Left wing mirror sightline &amp; start sequence" alt="Fai Sir video frame" /></td>
+            <td><strong>【Fai sir】{Ch.33} VAN#永孝#乙部#駛前較位+後泊S位+駛出還原+窄路掉頭</strong><br><a href="https://www.youtube.com/watch?v=Ap9N7BNn4vU" target="_blank" rel="noopener">youtube.com/watch?v=Ap9N7BNn4vU</a></td>
+            <td><code>[Fai Sir]</code><br><span class="pill pill-good">HK S-Bay + 3-Pt (LGV)</span></td>
+            <td><code>00:00–02:15</code> S-bay align &amp; reverse;<br><code>02:15</code> 還原 exit;<br><code>02:30+</code> 窄路掉頭</td>
+            <td>Exact left-mirror pitch showing 18% van flank + 82% white line &amp; cone; explicit start ritual <code>拉手掣 → 後波 → 打左燈</code>; tall white cone pole + pale-blue HK railings.</td>
+          </tr>
+          <tr>
+            <td><img class="vid-thumb" src="assets/hk-videos/hk-ankor-lgv-yellow-box.jpg" data-caption="Ankor Driving School LGV Part B — Yellow LGV 1m stopping box &amp; cone-pole window sightline" alt="Ankor Driving School frame" /></td>
+            <td><strong>安佳駕駛學院輕型貨車 Part B 『輕型貨車考試必睇』泊位掉頭｜三手軚｜S位泊車</strong><br><a href="https://www.youtube.com/watch?v=_GVfLXYIyNA" target="_blank" rel="noopener">youtube.com/watch?v=_GVfLXYIyNA</a></td>
+            <td><code>Ankor Driving School</code><br><span class="pill pill-good">HK LGV L/S-Bay + 1m Yellow Box</span></td>
+            <td>Key frames at <code>~25% / 50% / 75%</code> (Yellow LGV box, cone-pole lock cue, finish stop)</td>
+            <td>Authentic light-grey concrete yard, painted yellow kerbs, yellow <code>LGV</code> 1m zone, red <code>水馬</code> barriers, 1.4m red/white striped cone poles (<code>雪糕筒棍在窗邊出現就扭盡左軚</code>), front/rear <code>學</code> plate.</td>
+          </tr>
+          <tr>
+            <td><img class="vid-thumb" src="assets/hk-videos/hk-wongsir-sbay-2kmh.jpg" data-caption="WongSir Pui Ching Road S-Bay — Real 2 km/h reverse speed on digital dash" alt="WongSir S-bay frame" /></td>
+            <td><strong>【考車必睇】培正S泊位 - S位駛出 學車攻略 教車示範｜乙部試/合併試</strong><br><a href="https://www.youtube.com/watch?v=nSrcpjWlfrA" target="_blank" rel="noopener">youtube.com/watch?v=nSrcpjWlfrA</a></td>
+            <td><code>WongSir 黃sir</code><br><span class="pill pill-good">HK S-Bay (Auto 1A)</span></td>
+            <td>Mid-reverse sightline frame (<code>~50%</code>): digital dash reads <code>2 km/h</code></td>
+            <td>Confirms real HK Part B reverse speed is <code>2–4 km/h</code>; demonstrates Pui Ching Road pale-blue street fence and compact hatchback cabin framing.</td>
+          </tr>
+          <tr>
+            <td><img class="vid-thumb" src="assets/hk-videos/hk-violencee-sbay-cockpit.jpg" data-caption="暴力Violencee生活誌 — Step 7: 藍點到石壆 回軚 (returning wheel straight when landmark hits kerb)" alt="Violencee S-bay frame" /></td>
+            <td><strong>【學車必看】乙部考試：三手掉頭＋S位泊車必勝方程式！自動波私家車</strong><br><a href="https://www.youtube.com/watch?v=OsjultpVANo" target="_blank" rel="noopener">youtube.com/watch?v=OsjultpVANo</a></td>
+            <td><code>暴力Violencee生活誌</code><br><span class="pill pill-good">HK S-Bay + 3-Pt (3:43)</span></td>
+            <td><code>00:15</code> intro;<br><code>~01:50</code> Step 7: <code>藍點到石壆 回軚</code></td>
+            <td>Shows how learners rely on numbered step-by-step mental checklists (Steps 1–7) and wheel-center alignment cues—directly inspiring our Guided Mode step banner.</td>
+          </tr>
+          <tr>
+            <td><img class="vid-thumb" src="assets/hk-videos/hk-hkdc-3pt-turn.jpg" data-caption="Hong Kong Driving Centre — Narrow-road 3-point turn ('後波，拎盡左軚')" alt="HKDC 3-point turn frame" /></td>
+            <td><strong>[學車 2018:] 乙部三手窄掉頭示範 香港學車中心</strong><br><a href="https://www.youtube.com/watch?v=yx-WdrOSLFg" target="_blank" rel="noopener">youtube.com/watch?v=yx-WdrOSLFg</a></td>
+            <td><code>Hong Kong Driving Centre</code><br><span class="pill pill-good">HK 3-Point Turn (2:56)</span></td>
+            <td><code>~00:45</code> Step 1 stop mark;<br><code>~01:28</code> Step 2 <code>後波，拎盡左軚</code></td>
+            <td>Demonstrates tight kerb-to-kerb stop-line markers, HUD-style digital speedo reading <code>0</code> before shifting into <code>R</code>, and passenger kerb mirror (<code>沙板鏡</code>) check on narrow road.</td>
+          </tr>
+          <tr>
+            <td><img class="vid-thumb" src="assets/hk-videos/hk-joge-slope-yard.jpg" data-caption="祖哥學堂 — Real HK hillside test slope with double yellow lines &amp; public housing skyline" alt="Joge slope frame" /></td>
+            <td><strong>祖哥學堂 - 香港學車視頻 『駕駛教室』 : 上斜落斜 (棍波車教學)</strong><br><a href="https://www.youtube.com/watch?v=g6bMSGXf-yE" target="_blank" rel="noopener">youtube.com/watch?v=g6bMSGXf-yE</a></td>
+            <td><code>祖哥學堂</code><br><span class="pill pill-good">HK Slope Start (Manual)</span></td>
+            <td>Mid-climb POV (<code>~50%</code>): uphill stop &amp; double yellow road lines</td>
+            <td>Iconic HK slope aesthetics: double yellow kerb lines, grey reflective bollards, pale-cream/grey high-rise HK public housing skyline, and left-fender convex mirror.</td>
+          </tr>
+          <tr>
+            <td><img class="vid-thumb" src="assets/hk-videos/hk-dk-slope-pedals.jpg" data-caption="DrivingKing 學車王 — Footwork showing clutch + slightly more throttle on slope start" alt="DrivingKing slope pedals frame" /></td>
+            <td><strong>學車必備技能 | 逐步講解「上斜起步」 - 學車王</strong><br><a href="https://www.youtube.com/watch?v=_CeVYmOjf40" target="_blank" rel="noopener">youtube.com/watch?v=_CeVYmOjf40</a></td>
+            <td><code>學車王 DrivingKing</code><br><span class="pill pill-good">HK Slope Footwork</span></td>
+            <td><code>~50%</code> footwell close-up: <code>相比平路起步，比多少少油</code></td>
+            <td>Shows why manual hill starts require simultaneous clutch-hold + gentle throttle + handbrake release—validating our dedicated left-thumb bite-zone clutch slider (holdable while right thumb presses throttle!).</td>
+          </tr>
+          <tr>
+            <td><img class="vid-thumb" src="assets/hk-videos/hk-clutch-rpm-control.jpg" data-caption="拍車男 黎師傅 — Live OBD tachometer showing 750 RPM idle and bite-point modulation" alt="Clutch RPM frame" /></td>
+            <td><strong>【學車考牌 攻略】棍波車點控制極力子先唔 Chok？黎師傅教你關鍵秘訣！</strong><br><a href="https://www.youtube.com/watch?v=y7_7eiFTKBU" target="_blank" rel="noopener">youtube.com/watch?v=y7_7eiFTKBU</a></td>
+            <td><code>Auto Guyz Relation 拍車男</code><br><span class="pill pill-good">HK 吊極力子 Clutch Control</span></td>
+            <td><code>~50%</code> live RPM gauge (<code>750 RPM</code>) + shifter overlay</td>
+            <td>Reinforces showing real RPM + visual bite-zone arc instead of raw <code>0.00 (0.25-0.65)</code> decimals; learners listen for RPM dip and feel cabin tremor at the friction point.</td>
+          </tr>
+          <tr>
+            <td><img class="vid-thumb" src="assets/pc/ccd-rhd-track-test.jpg" data-caption="City Car Driving RHD Track Test — Compact desktop HUD + striped test stanchions" alt="CCD RHD frame" /></td>
+            <td><strong>City Car Driving - Track Test [Advanced Right Driver Seat]</strong><br><a href="https://www.youtube.com/watch?v=RZ-LiBMIhLw" target="_blank" rel="noopener">youtube.com/watch?v=RZ-LiBMIhLw</a></td>
+            <td><code>Xeqix</code><br><span class="pill pill-p2">PC Sim · RHD Exam (2:50)</span></td>
+            <td><code>00:00–02:50</code> RHD yard track test; <code>~01:25</code> reverse yard poles</td>
+            <td>Gold-standard RHD desktop HUD restraint: small circular speed/RPM gauge, micro pedal-pressure bars, H-pattern gear icon, zero giant mobile buttons.</td>
+          </tr>
+          <tr>
+            <td><img class="vid-thumb" src="assets/pc/ccd2-exam-interior-hud.jpg" data-caption="City Car Driving 2.0 — Active Exam Objective Card + full interior cabin during glance" alt="CCD 2.0 frame" /></td>
+            <td><strong>City Car Driving 2.0 • Strict Driving Exam &amp; Parking Test • Realistic POV</strong><br><a href="https://www.youtube.com/watch?v=F4-RAb7EgmA" target="_blank" rel="noopener">youtube.com/watch?v=F4-RAb7EgmA</a></td>
+            <td><code>Virtual Drive</code><br><span class="pill pill-p2">PC Sim · Exam HUD</span></td>
+            <td><code>~25% / 50% / 75%</code> interior glances &amp; exam objective HUD</td>
+            <td>Top-right compact Exam Objective Card (<code>Goal · Errors · Timer</code>) + enclosed cabin interior prevents floor/wheel clipping during blind-spot glances.</td>
+          </tr>
+          <tr>
+            <td><img class="vid-thumb" src="assets/web3d/slowroads-sunset.jpg" data-caption="Slow Roads 4K 60FPS Walkthrough — Three.js atmospheric sky, fog, vehicle shadow, minimal HUD" alt="Slow Roads frame" /></td>
+            <td><strong>Slow Roads Gameplay Walkthrough FULL GAME (4K 60FPS) No Commentary</strong><br><a href="https://www.youtube.com/watch?v=CExz4Q9sct8" target="_blank" rel="noopener">youtube.com/watch?v=CExz4Q9sct8</a></td>
+            <td><code>TheSixGame</code><br><span class="pill pill-p1">Web3D · Three.js Benchmark</span></td>
+            <td><code>~50%</code> sunset silhouette; <code>~75%</code> bright daylight road &amp; shadow</td>
+            <td>Proof that browser Three.js hits 60 FPS luxury aesthetics via sky-dome shader, horizon fog, procedural road grain, dark AO vehicle contact shadow, and ultra-minimal floating typography HUD.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">
+      Additional supplementary HK Part B videos reviewed for pedagogy verification:
+      <a href="https://www.youtube.com/watch?v=_aO51Aakrzc" target="_blank" rel="noopener">學車王 1-Min L-Bay</a> ·
+      <a href="https://www.youtube.com/watch?v=5in_1IOCyA0" target="_blank" rel="noopener">祖哥學堂 Manual L-Bay Recovery</a> ·
+      <a href="https://www.youtube.com/watch?v=syPh373nUfg" target="_blank" rel="noopener">WongSir Pui Ching Rd 3-Point Turn</a> ·
+      <a href="https://www.youtube.com/watch?v=r3K4NScTyi0" target="_blank" rel="noopener">Slow Roads 60FPS Demo</a>.
+    </p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 4. DEEP-DIVE DESIGN LESSONS BY PILLAR (6 PILLARS)                     -->
+  <!-- ===================================================================== -->
+  <section id="pillars">
+    <div class="section-head">
+      <div>
+        <div class="section-num">Section 04 · Target Architecture &amp; Visual Specs</div>
+        <h2>Deep-Dive Design Lessons Across All 6 Pillars</h2>
+        <p class="section-desc">Concrete visual, mathematical, and UX specifications distilled from our visual research—engineered to keep mobile frame times under 16.6 ms (<code>&lt;50k</code> triangles, <code>&lt;60</code> draw calls).</p>
+      </div>
+    </div>
+
+    <div class="pillar-grid">
+
+      <!-- PILLAR 1 -->
+      <article class="pillar-card">
+        <div class="pillar-head">
+          <div class="pillar-icon">P1</div>
+          <h3>Stylized 3D Aesthetics, Lighting, Sky, Asphalt &amp; Car Proportions</h3>
+        </div>
+        <ul class="spec-list">
+          <li><strong>Atmospheric Sky Dome + Horizon Fog (Slow Roads lesson):</strong> Replace flat <code>#78b4f0</code> clear-color with a 1-draw-call vertical gradient sky shader (zenith <code>#3b82f6</code> → mid <code>#93c5fd</code> → warm horizon haze <code>#e0f2fe</code>) paired with subtle <code>THREE.FogExp2(0xdbeafe, 0.0045)</code> so distant yard edges blend atmospherically.</li>
+          <li><strong>3-Point Daylight Rig:</strong> Warm sunlight <code>DirectionalLight(#fff7ed, 2.2)</code> at 42° elevation + <code>HemisphereLight(#bae6fd, #475569, 0.95)</code> + ACES Filmic tone mapping (<code>exposure: 1.08</code>).</li>
+          <li><strong>Grounded Chassis AO Contact Shadow (1 draw call!):</strong> Attach a soft radial-gradient dark alpha quad <code>0.02m</code> above the tarmac under every vehicle—gives instant grounded weight on ALL GPU tiers (even low/mid mobile where shadow maps are disabled!).</li>
+          <li><strong>Procedural 512px Canvas Textures (0 network KB!):</strong> Generate tileable weathered HK light-grey tarmac/concrete noise + subtle tire track roughness map + crisp HK public housing facade window grids (pale cream/grey/sage towers instead of brown monoliths).</li>
+          <li><strong>Sculpted Low-Poly Vehicles (&lt;2.5k tris each):</strong> Tapered windshield/C-pillar greenhouse using extruded profiles, recessed dark reflective glass (<code>roughness: 0.08</code>), wheel-arch cutouts, emissive brake/reverse/indicator lenses, and crisp white front / yellow rear HK license plates + red-bordered <code>學</code> plates.</li>
+        </ul>
+      </article>
+
+      <!-- PILLAR 2 -->
+      <article class="pillar-card">
+        <div class="pillar-head">
+          <div class="pillar-icon">P2</div>
+          <h3>Solving the 3-Mirror &amp; RHD Cockpit Problem (Desktop + iPhone)</h3>
+        </div>
+        <div class="diagram-box">
+          <svg viewBox="0 0 560 210" style="width:100%;height:auto;display:block;" aria-label="RHD 3-Mirror and Virtual PIP Layout Diagram">
+            <rect x="4" y="4" width="552" height="202" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+            <!-- Sky/Road -->
+            <rect x="14" y="14" width="532" height="106" rx="6" fill="#1e293b"/>
+            <!-- Windshield pillars -->
+            <polygon points="14,14 48,14 34,120 14,120" fill="#0b111e"/>
+            <polygon points="512,14 546,14 546,120 526,120" fill="#0b111e"/>
+            <!-- Virtual Left Mirror PIP -->
+            <rect x="24" y="22" width="122" height="62" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/>
+            <line x1="126" y1="24" x2="126" y2="82" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3,2"/>
+            <text x="32" y="38" fill="#bae6fd" font-size="10" font-weight="700">VIRTUAL LEFT PIP [M]</text>
+            <text x="32" y="54" fill="#e2e8f0" font-size="9">82% kerb + cone pole</text>
+            <text x="32" y="68" fill="#f5b800" font-size="9">18% own flank edge →</text>
+            <!-- Interior Rearview Mirror -->
+            <rect x="218" y="22" width="124" height="38" rx="6" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+            <line x1="280" y1="14" x2="280" y2="22" stroke="#64748b" stroke-width="4"/>
+            <text x="233" y="40" fill="#f1f5f9" font-size="10" font-weight="700">REAR-VIEW (1/3 sky)</text>
+            <text x="246" y="52" fill="#94a3b8" font-size="8.5">2/3 rear bay &amp; kerb</text>
+            <!-- Physical Right Wing Mirror -->
+            <rect x="444" y="92" width="96" height="54" rx="8" fill="#064e3b" stroke="#10b981" stroke-width="2"/>
+            <line x1="464" y1="94" x2="464" y2="144" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3,2"/>
+            <text x="450" y="108" fill="#6ee7b7" font-size="9.5" font-weight="700">3D RIGHT WING</text>
+            <text x="468" y="122" fill="#e2e8f0" font-size="8.5">82% road/kerb</text>
+            <text x="468" y="135" fill="#f5b800" font-size="8.5">← 18% door</text>
+            <!-- Dashboard & RHD Wheel -->
+            <path d="M 14 148 Q 280 128 546 148 L 546 196 L 14 196 Z" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+            <rect x="336" y="142" width="92" height="32" rx="6" fill="#090d16" stroke="#475569"/>
+            <text x="348" y="162" fill="#f5b800" font-size="11" font-weight="800">0 km/h · (P)</text>
+            <circle cx="382" cy="184" r="24" fill="none" stroke="#94a3b8" stroke-width="4.5"/>
+            <rect x="379" y="157" width="6" height="7" rx="1" fill="#f5b800"/>
+          </svg>
+          <div class="diagram-caption">Target HK RHD Cockpit: All 3 mirrors readable simultaneously with ETS2-inspired Virtual Left PIP + cohesive cabin envelope.</div>
+        </div>
+        <ul class="spec-list">
+          <li><strong>Zero-Cost Virtual Left Mirror PIP:</strong> We ALREADY render the <code>leftWing</code> <code>WebGLRenderTarget</code> every cadence tick! Display it in a sleek rounded PIP viewport in the top-left corner (auto-enabled in <code>R</code> gear or toggled anytime via <code>M</code> / mirror icon) so HK learners NEVER lose sight of the left kerb/cone pole!</li>
+          <li><strong>Authentic <code>睇位</code> Mirror Pitch:</strong> Angle both wing mirror cameras <code>10°–12°</code> downward and slightly outward so ~18% shows the vehicle's rear door handle/flank and ~82% frames the white bay line, kerb, and rear tire area.</li>
+          <li><strong>Enclosed RHD Cabin:</strong> Welded A-pillars joining roof headliner, contoured dark dash with live canvas-textured speedometer + <code>(P)</code> lamp + turn arrows, opaque door cards + floorpan + passenger seat so 120° blind-spot glances NEVER expose clipping tires.</li>
+        </ul>
+      </article>
+
+      <!-- PILLAR 3 -->
+      <article class="pillar-card">
+        <div class="pillar-head">
+          <div class="pillar-icon">P3</div>
+          <h3>Mobile Touch Controls &amp; iPhone Ergonomics</h3>
+        </div>
+        <div class="diagram-box">
+          <svg viewBox="0 0 560 150" style="width:100%;height:auto;display:block;" aria-label="Cumulative Multi-Turn Wheel State Machine">
+            <rect x="4" y="4" width="552" height="142" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+            <!-- Wheel -->
+            <circle cx="88" cy="75" r="46" fill="none" stroke="#334155" stroke-width="10"/>
+            <circle cx="88" cy="75" r="46" fill="none" stroke="#f5b800" stroke-width="4" stroke-dasharray="190 290" stroke-linecap="round"/>
+            <circle cx="88" cy="75" r="12" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+            <rect x="85" y="25" width="6" height="12" rx="2" fill="#f5b800"/>
+            <text x="52" y="136" fill="#cbd5e1" font-size="10" font-weight="700">±540° Multi-Turn</text>
+            <!-- Formula Box -->
+            <rect x="164" y="20" width="212" height="110" rx="8" fill="#111827" stroke="#38bdf8" stroke-opacity="0.5"/>
+            <text x="176" y="40" fill="#38bdf8" font-size="10.5" font-weight="700">Delta-Accumulated Angle (No 6 o'clock Snap!)</text>
+            <text x="176" y="60" fill="#e2e8f0" font-size="10" font-family="monospace">θ = atan2(dx, -dy)</text>
+            <text x="176" y="76" fill="#e2e8f0" font-size="10" font-family="monospace">dθ = wrapToPi(θ - prevθ)</text>
+            <text x="176" y="92" fill="#6ee7b7" font-size="10" font-family="monospace">total = clamp(total + dθ, -3π, +3π)</text>
+            <text x="176" y="110" fill="#94a3b8" font-size="9.5">Deadzone r &lt; 14px ignores center jitter</text>
+            <!-- Sculpted Pedals -->
+            <rect x="404" y="22" width="136" height="106" rx="8" fill="#111827" stroke="#334155"/>
+            <text x="416" y="39" fill="#f5b800" font-size="10" font-weight="700">Sculpted Touch Pedals</text>
+            <!-- Brake -->
+            <rect x="416" y="72" width="48" height="40" rx="7" fill="rgba(244,63,94,0.22)" stroke="#fb7185" stroke-width="2"/>
+            <line x1="424" y1="84" x2="456" y2="84" stroke="#fda4af" stroke-width="2"/>
+            <line x1="424" y1="94" x2="456" y2="94" stroke="#fda4af" stroke-width="2"/>
+            <text x="424" y="108" fill="#fda4af" font-size="8.5" font-weight="700">BRAKE</text>
+            <!-- Gas -->
+            <rect x="478" y="48" width="42" height="64" rx="7" fill="rgba(16,185,129,0.22)" stroke="#34d399" stroke-width="2"/>
+            <line x1="486" y1="60" x2="512" y2="60" stroke="#6ee7b7" stroke-width="2"/>
+            <line x1="486" y1="72" x2="512" y2="72" stroke="#6ee7b7" stroke-width="2"/>
+            <line x1="486" y1="84" x2="512" y2="84" stroke="#6ee7b7" stroke-width="2"/>
+            <text x="488" y="106" fill="#6ee7b7" font-size="8.5" font-weight="700">GAS</text>
+          </svg>
+          <div class="diagram-caption">Delta-accumulated ±540° steering eliminates 975° wrap snap; distinct brake/throttle silhouettes enable eyes-free thumb control.</div>
+        </div>
+        <ul class="spec-list">
+          <li><strong>Kill the 975° Snap Forever:</strong> Replace stateless <code>atan2</code> in <code>App.tsx:926</code> with incremental <code>wrapToPi(θ - prevθ)</code> accumulation clamped to <code>±540°</code> (1.5 turns each way), outer progress arc showing turns-from-center (<code>0.0 → 1.5 圈</code>), and hide the 3D cockpit wheel when touch wheel is active (or keep only the 3D wheel in desktop/tilt mode) so there's never a duplicate wheel!</li>
+          <li><strong>Sculpted Translucent Pedals + Vertical Gear Stalk:</strong> Wide ribbed brake (coral tint on press) + tall tapered throttle (emerald tint on press) + vertical slide-to-shift <code>P/R/N/D</code> stalk + dedicated red <code>(P)</code> handbrake toggle right next to the right thumb.</li>
+          <li><strong>Landscape-First Orientation Guard:</strong> Show a clean animated "Rotate Phone to Landscape" overlay when <code>width &lt; 520 &amp;&amp; height &gt; width</code>, with a subtle <em>"Use Portrait Anyway"</em> link that activates a top 3-mirror PIP strip.</li>
+          <li><strong>3-Tab Full-Fit Setup Drawer:</strong> Replace the clipped popover with a paused, 3-tab modal (<code>車輛</code> · <code>場地/模式</code> · <code>操控/音效</code>) sized strictly to <code>max-height: calc(100dvh - 28px)</code> with explicit scroll-fade cues.</li>
+        </ul>
+      </article>
+
+      <!-- PILLAR 4 -->
+      <article class="pillar-card">
+        <div class="pillar-head">
+          <div class="pillar-icon">P4</div>
+          <h3>Desktop Driving Feel &amp; Adaptive HUD</h3>
+        </div>
+        <ul class="spec-list">
+          <li><strong>Auto-Hide Mobile Touch Clutter on Desktop:</strong> Detect <code>matchMedia('(pointer: fine)')</code> (flipping dynamically if touch events fire) so Surface Pro / PC keyboard players get a <strong>90% unobstructed 3D viewport</strong>—zero giant touch pedals blocking the right wing mirror!</li>
+          <li><strong>Crisp Desktop Telemetry + Keybind Bar:</strong> Single sleek bottom strip: circular speed/RPM + gear pill + 3 slim vertical input bars (Clutch / Brake / Gas) + subtle keycaps (<code>W/S</code> Drive/Brake · <code>A/D</code> Steer · <code>Q/E</code> Glance · <code>Space</code> Handbrake · <code>M</code> Left Mirror · <code>C</code> Camera · <code>R</code> Retry).</li>
+          <li><strong>Handbrake-ON Spawn (0.0 km/h):</strong> Every drill and fresh page load starts stationary with Handbrake engaged (and glowing <code>(P)</code> badge + subtle <em>"Press Space / Release Handbrake to start"</em> prompt). Zero runaway auto-creep!</li>
+          <li><strong>HK Parking-Grade Reverse Curve:</strong> Re-tune <code>drivetrain.ts</code> reverse gear so holding <code>W</code> in <code>R</code> smoothly accelerates into a <strong>2–5 km/h precision crawl band</strong> over the first 1.2s before gently rising to a <code>12 km/h</code> cap—letting keyboard players nail S-bay &amp; L-bay parking without blasting through cones!</li>
+          <li><strong>Clean Production Topbar:</strong> Remove <code>Rapier3D 60 Hz Ready</code>, <code>web_vibration</code>, and <code>0 · 0% · —ms</code> completely from default UI (gate behind <code>?debug=1</code> query param for devs!).</li>
+        </ul>
+      </article>
+
+      <!-- PILLAR 5 -->
+      <article class="pillar-card">
+        <div class="pillar-head">
+          <div class="pillar-icon">P5</div>
+          <h3>HK Part B Yard Authenticity, Station Signage &amp; Onboarding</h3>
+        </div>
+        <ul class="spec-list">
+          <li><strong>1.4m Striped HK Cone Poles (<code>雪糕筒棍</code>):</strong> Every Part B cone gets a vertical red-and-white striped fiberglass pole rising to <code>y = 1.45m</code> so learners can sight bay corners through mirrors and passenger windows just like Wing Hau St / Pui Ching Rd / Ankor yards.</li>
+          <li><strong>Hong Kong Visual Vocabulary:</strong> Light-grey textured concrete bays with high-contrast <strong>yellow raised kerbs</strong>, crisp white bay lines, authentic <strong>yellow hatched <code>LGV 1m</code> stopping zone</strong>, <strong>pale-blue HK municipal railings</strong>, red/white plastic <strong><code>水馬</code> jersey barriers</strong>, overhead blue/white station signposts (<code>S位泊車</code> · <code>L位泊車</code> · <code>窄路掉頭</code> · <code>15% 斜路</code>), and cream/grey HK public housing estate towers around the horizon.</li>
+          <li><strong>Active Drill Objective Card (Top-Right):</strong> Compact translucent pill showing current station, live fault tally (<code>小剔 0 · 大剔 0</code>), and in <strong>Guided Mode</strong> a live 1-line Cantonese/English coaching prompt (e.g., <em>"1/4 駛前平排 → 拉手掣入 R 波打左燈"</em>).</li>
+          <li><strong>Guided vs. Mock Exam Visual Contrast:</strong> Guided Mode shows emerald target bay glow, trajectory arc, and step hints; Mock Exam Mode strips all helpers + switches the top badge to an authentic crimson-amber <strong><code>模擬考試 MOCK EXAM</code></strong> exam-in-progress tag with strict Cockpit Lock.</li>
+        </ul>
+      </article>
+
+      <!-- PILLAR 6 -->
+      <article class="pillar-card">
+        <div class="pillar-head">
+          <div class="pillar-icon">P6</div>
+          <h3>Digital Yellow Sheet (黃紙) &amp; Micro-Drill Loop Polish</h3>
+        </div>
+        <ul class="spec-list">
+          <li><strong>Strict Semantic Status Colors:</strong>
+            <code>進行中 IN PROGRESS</code> → <strong>Sky Blue</strong> (<code>#0284c7</code>);
+            <code>合格 PASS</code> → <strong>Emerald</strong> (<code>#059669</code>);
+            <code>不及格 FAIL</code> → <strong>Crimson</strong> (<code>#dc2626</code>). Never style an active run in failure red!</li>
+          <li><strong>High-Signal Action Hierarchy:</strong> Style <code>即時重練 Retry Drill</code> in confident HK Taxi Amber (<code>#f5b800</code>, dark text), add <code>下一個項目 Next Station →</code> alongside it on Pass, and keep <code>關閉 Close</code> subtle outline.</li>
+          <li><strong>Mobile-Friendly Density:</strong> Shrink the heavy black disclaimer block inside the modal into a sleek 11px bottom footnote so the actual TD 553 items are visible immediately on <code>844×390</code> iPhone screens without scrolling past boilerplate.</li>
+          <li><strong>Inline Coaching Tips on Ticked Faults:</strong> Whenever any TD 553 item has a <code>✗</code> tick (e.g., <code>B6 撞雪糕筒</code> or <code>B8 斜路溜後</code>), display a 1-line HK instructor tip right underneath explaining <em>how to fix it on the next retry</em>—turning the Yellow Sheet from a cold grade sheet into a genuine coach.</li>
+        </ul>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 5. ACTIONABLE REDESIGN BLUEPRINT (P0 / P1 / P2 ROADMAP)               -->
+  <!-- ===================================================================== -->
+  <section id="blueprint">
+    <div class="section-head">
+      <div>
+        <div class="section-num">Section 05 · Engineer-Ready Execution Spec</div>
+        <h2>Prioritized P0 / P1 / P2 Redesign Blueprint</h2>
+        <p class="section-desc">Ordered strictly by user-impact-per-hour so once you approve this dossier, implementation can start immediately with zero ambiguity. Every row maps to exact repository files and objective Playwright visual acceptance checks.</p>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID &amp; Priority</th>
+            <th>Workstream &amp; Problem Solved</th>
+            <th>Exact Target Files</th>
+            <th>Concrete Engineering &amp; Visual Specification</th>
+            <th>Est.</th>
+            <th>Visual Acceptance Check</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>UX-P0-01</code><br><span class="pill pill-p0">P0 Blocker</span></td>
+            <td><strong>Fix 975° Touch Wheel Snap</strong></td>
+            <td><code>apps/web/src/App.tsx</code><br><code>packages/input-hub/src/unifiedInputHub.ts</code></td>
+            <td>Replace stateless <code>atan2</code> with delta-accumulated <code>wrapToPi(θ - prevθ)</code> clamped to <code>±540°</code> (1.5 turns/side), 14px center deadzone, multi-turn lock progress ring, and smooth spring recentering on release.</td>
+            <td>2h</td>
+            <td>Playwright pointer drag crossing 6 o'clock produces monotonic continuous steer delta (&lt;5°/step, zero jump).</td>
+          </tr>
+          <tr>
+            <td><code>UX-P0-02</code><br><span class="pill pill-p0">P0 Blocker</span></td>
+            <td><strong>Handbrake-ON Spawn &amp; Parking-Grade Reverse Curve</strong></td>
+            <td><code>packages/input-hub/src/unifiedInputHub.ts</code><br><code>packages/sim-core/src/drivetrain.ts</code></td>
+            <td>Initialize every drill/spawn with <code>handbrake: true</code> (0.0 km/h stationary). Re-tune reverse gear throttle curve: gentle ramp through 2–5 km/h precision band, soft ceiling at 12 km/h (<code>3.33 m/s</code>).</td>
+            <td>2h</td>
+            <td>After 3s idle post-load speed == <code>0.0 km/h</code>; holding <code>W</code> in <code>R</code> for 2s stays within <code>3.5–5.5 km/h</code>.</td>
+          </tr>
+          <tr>
+            <td><code>UX-P0-03</code><br><span class="pill pill-p0">P0 Blocker</span></td>
+            <td><strong>ETS2-Style Virtual Left Mirror PIP + Real HK Mirror Pitch</strong></td>
+            <td><code>packages/world-hk/src/vehicleBuilder.ts</code><br><code>packages/world-hk/src/mirrorRig.ts</code><br><code>apps/web/src/App.tsx</code></td>
+            <td>Re-aim left &amp; right wing mirror cameras 10–12° downward &amp; outward (18% own rear flank / 82% bay line &amp; kerb). Blit existing <code>leftWing</code> render target into a sleek top-left Virtual PIP mirror (auto-on in <code>R</code>, toggle via <code>M</code>).</td>
+            <td>4h</td>
+            <td>All 3 mirrors visible simultaneously on both 1280×720 desktop and 844×390 iPhone; wing mirrors clearly frame bay white line &amp; cones.</td>
+          </tr>
+          <tr>
+            <td><code>UX-P0-04</code><br><span class="pill pill-p0">P0 Blocker</span></td>
+            <td><strong>Enclosed RHD Cabin Interior (Kill Floating Sticks &amp; Tire Clip)</strong></td>
+            <td><code>packages/world-hk/src/vehicleBuilder.ts</code></td>
+            <td>Weld sloped A-pillars to full roof headliner &amp; contoured dash; add opaque floorpan, door cards, B-pillar window sills, passenger seat backrest, rearview stalk, and live canvas-textured speedometer + <code>(P)</code> lamp. Hide wheel meshes inside cockpit floor volume.</td>
+            <td>5h</td>
+            <td>Cockpit &amp; Glance-Left/Right screenshots show zero sky gaps at A-pillar, zero floating stalks, and zero tire clipping through cabin floor.</td>
+          </tr>
+          <tr>
+            <td><code>UX-P0-05</code><br><span class="pill pill-p0">P0 Blocker</span></td>
+            <td><strong>iPhone Portrait Guard &amp; Responsive 3-Tab Setup Modal</strong></td>
+            <td><code>apps/web/src/App.tsx</code><br><code>apps/web/src/styles.css</code></td>
+            <td>Add landscape-rotate prompt on narrow portrait viewports (with "Continue Portrait + Virtual Mirrors" escape hatch). Convert clipped Setup popover into a paused 3-tab modal (<code>車輛 · 練習 · 操控</code>) fitting <code>844×390</code> cleanly with scroll cue.</td>
+            <td>3h</td>
+            <td>Zero clipped text/buttons on <code>390×844</code> &amp; <code>844×390</code>; zero overlapping HUD clusters; physics paused while Setup is open.</td>
+          </tr>
+          <tr>
+            <td><code>UX-P0-06</code><br><span class="pill pill-p0">P0 Blocker</span></td>
+            <td><strong>Strip Developer Debug Bar &amp; Fix Yellow Sheet Status Colors</strong></td>
+            <td><code>apps/web/src/App.tsx</code><br><code>apps/web/src/components/YellowSheetModal.tsx</code></td>
+            <td>Remove <code>Rapier3D 60 Hz Ready</code>, <code>web_vibration</code>, and <code>0 · 0% · —ms</code> from default header (keep under <code>?debug=1</code>). Style <code>IN PROGRESS</code> sky blue, <code>PASS</code> emerald, <code>FAIL</code> crimson; style <code>Retry</code> amber; compact modal legal notice to 1 line.</td>
+            <td>2h</td>
+            <td>Desktop &amp; mobile topbars show zero truncation/debug strings; Yellow Sheet mid-drill badge is blue, never red.</td>
+          </tr>
+          <tr>
+            <td><code>UX-P1-01</code><br><span class="pill pill-p1">P1 High</span></td>
+            <td><strong>Adaptive Desktop vs. Touch HUD + Sculpted Mobile Controls</strong></td>
+            <td><code>apps/web/src/App.tsx</code><br><code>apps/web/src/styles.css</code></td>
+            <td>Auto-hide touch wheel/pedals on <code>(pointer: fine)</code> desktop and render sleek compact telemetry + keyboard keycap bar (zero right-mirror overlap!). On touch devices, replace flat boxes with translucent SVG sculpted brake/gas pedals, vertical gear stalk, and visual bite-zone clutch slider (hide duplicate 3D wheel when touch wheel active).</td>
+            <td>5h</td>
+            <td>Desktop 1280×720 shows 0 touch overlays and clear keybinds; iPhone 844×390 shows sculpted brake/gas silhouettes with zero mirror occlusion.</td>
+          </tr>
+          <tr>
+            <td><code>UX-P1-02</code><br><span class="pill pill-p1">P1 High</span></td>
+            <td><strong>Slow Roads Lighting, Sky Dome, Ground Contact Shadows &amp; Asphalt Grain</strong></td>
+            <td><code>apps/web/src/scene/createDrivingScene.ts</code><br><code>packages/world-hk/src/partBYardBuilder.ts</code><br><code>packages/world-hk/src/vehicleBuilder.ts</code></td>
+            <td>Add 1-draw-call vertical gradient sky dome + <code>FogExp2</code>, ACES Filmic lighting, 512px procedural canvas asphalt/concrete grain texture, and 1-draw-call soft radial AO contact shadow quad beneath every vehicle.</td>
+            <td>4h</td>
+            <td>Chase &amp; Top-Down views show grounded dark shadow under car, textured tarmac, soft horizon gradient; mobile frame p95 &lt; 16.6ms.</td>
+          </tr>
+          <tr>
+            <td><code>UX-P1-03</code><br><span class="pill pill-p1">P1 High</span></td>
+            <td><strong>Sculpted Low-Poly Vehicles + Authentic HK Plates (學牌)</strong></td>
+            <td><code>packages/world-hk/src/vehicleBuilder.ts</code></td>
+            <td>Upgrade hatchback/sedan/SUV/van exteriors from stacked cubes to tapered extruded silhouettes with dark reflective windows, wheel arches, glowing brake/reverse/signal light lenses, and canvas-rendered HK front white / rear yellow plates + red-bordered <code>學</code> learner plate.</td>
+            <td>5h</td>
+            <td>Chase &amp; Top-Down views immediately distinguish hatchback vs. LGV van with real glass, mirrors, taillights, and legible <code>學</code> plate.</td>
+          </tr>
+          <tr>
+            <td><code>UX-P1-04</code><br><span class="pill pill-p1">P1 High</span></td>
+            <td><strong>HK Part B Yard Authenticity: 1.4m Cone Poles, Signage &amp; Estate Skyline</strong></td>
+            <td><code>packages/world-hk/src/partBYardBuilder.ts</code></td>
+            <td>Add 1.4m red/white striped sighting poles to every Part B cone; add yellow raised kerbs, pale-blue HK railings, red <code>水馬</code> jersey barriers, painted <code>S位 / L位 / LGV</code> stencils, station signposts, and procedural HK public housing facade textures on perimeter towers.</td>
+            <td>5h</td>
+            <td>Cone poles clearly visible in wing mirrors &amp; side windows; every station clearly labeled; zero blank brown box walls.</td>
+          </tr>
+          <tr>
+            <td><code>UX-P1-05</code><br><span class="pill pill-p1">P1 High</span></td>
+            <td><strong>Active Drill Objective Card &amp; Guided Step Coach</strong></td>
+            <td><code>apps/web/src/App.tsx</code><br><code>apps/web/src/i18n/dictionary.ts</code></td>
+            <td>Add compact top-right Active Drill Objective pill (station name, live <code>小剔/大剔</code>, timer) + 1-line step coach in Guided Mode (e.g., <code>拉手掣 → 入R波 → 打左燈</code>), hidden cleanly in Mock Exam mode.</td>
+            <td>3h</td>
+            <td>First-time user immediately understands what station they are in and what first action to take in both ZH-HK and EN.</td>
+          </tr>
+          <tr>
+            <td><code>UX-P2-01</code><br><span class="pill pill-p2">P2 Polish</span></td>
+            <td><strong>Yellow Sheet Coaching Tips, Next-Drill Flow &amp; Minimal 3-Button Header</strong></td>
+            <td><code>apps/web/src/components/YellowSheetModal.tsx</code><br><code>apps/web/src/App.tsx</code></td>
+            <td>Trim persistent top-right header to 3 buttons (<code>Retry · Yellow Sheet · ⚙</code>); move permanent legal footer into About/Yellow Sheet; add per-fault HK instructor tips + <code>Next Drill →</code> CTA on Pass.</td>
+            <td>3h</td>
+            <td>Zero text collision at bottom edge; faulted Yellow Sheet rows show concise bilingual fix tips; 1-tap progression across all 4 Part B stations.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="footer-note">
+    <div>Prepared for review · Hong Kong 3D Driving License Exam Simulator (<code>drive.lickjai.date</code>) · Research-only deliverable (zero game source edits).</div>
+    <div>All 15 baseline captures + 28 competitor/HK reference frames visually verified via direct image inspection.</div>
+  </footer>
+</main>
+
+<!-- Lightbox Modal -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Full resolution image preview">
+  <button class="lightbox-close" id="lbClose" aria-label="Close">×</button>
+  <div class="lightbox-inner">
+    <img id="lbImg" src="" alt="" />
+    <div class="lightbox-cap" id="lbCap"></div>
+  </div>
+</div>
+
+<script>
+  // Lightbox for all comparison frames, gallery cards, and video table thumbnails
+  const lb = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lbImg');
+  const lbCap = document.getElementById('lbCap');
+  const lbClose = document.getElementById('lbClose');
+
+  function openLightbox(src, cap) {
+    lbImg.src = src;
+    lbCap.textContent = cap || '';
+    lb.classList.add('open');
+  }
+  function closeLightbox() {
+    lb.classList.remove('open');
+    lbImg.src = '';
+  }
+
+  document.querySelectorAll('.img-frame, .vid-thumb').forEach((el) => {
+    el.addEventListener('click', () => {
+      const img = el.tagName === 'IMG' ? el : el.querySelector('img');
+      if (!img) return;
+      openLightbox(img.src, el.getAttribute('data-caption') || img.alt);
+    });
+  });
+  lbClose.addEventListener('click', closeLightbox);
+  lb.addEventListener('click', (e) => { if (e.target === lb) closeLightbox(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+
+  // Gallery Category Filter
+  const filterBtns = document.querySelectorAll('.filter-btn');
+  const refCards = document.querySelectorAll('#refGallery .ref-card');
+  filterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      const cat = btn.getAttribute('data-filter');
+      refCards.forEach((card) => {
+        const match = cat === 'all' || card.getAttribute('data-cat') === cat;
+        card.classList.toggle('hidden', !match);
+      });
+    });
+  });
+</script>
+</body>
+</html>

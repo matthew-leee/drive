@@ -46,6 +46,22 @@ export const COLLOQUIAL_DICTIONARY_PATHS: readonly string[] = [
   'microDrill.failToast',
   'microDrill.readyToast',
   'yellowSheet.noFaultsInPart',
+  'portraitGuard.subtitle',
+  'portraitGuard.dragTip',
+  'coachSteps.parkReleaseHb',
+  'coachSteps.parkShiftR',
+  'coachSteps.parkSignalLeft',
+  'coachSteps.parkReverseSteady',
+  'coachSteps.threePointReleaseHb',
+  'coachSteps.threePointForward',
+  'coachSteps.threePointReverse',
+  'coachSteps.slopeManualHb',
+  'coachSteps.slopeManualDrive',
+  'coachSteps.slopeAutoHb',
+  'coachSteps.slopeAutoDrive',
+  'coachSteps.freeYardHb',
+  'coachSteps.freeYardDrive',
+  'coachSteps.completedStep',
 ];
 
 export const HK_UI_DICTIONARY = {
@@ -88,6 +104,101 @@ export const HK_UI_DICTIONARY = {
     customiseHudBtn: { zhHK: '自訂介面', en: 'Customise' },
     guidedOverlays: { zhHK: '教學輔助畫面', en: 'Guided Overlays' },
     language: { zhHK: '語言', en: 'Language' },
+    modalTitle: { zhHK: '模擬器設定', en: 'Simulator Setup' },
+    pausedBadge: { zhHK: '模擬已暫停', en: 'PAUSED' },
+    resumeBtn: { zhHK: '繼續駕駛', en: 'Resume Driving' },
+    tabVehicle: { zhHK: '車輛', en: 'Vehicle' },
+    tabPractice: { zhHK: '練習', en: 'Practice' },
+    tabControls: { zhHK: '操控', en: 'Controls' },
+    touchHud: { zhHK: '觸控介面', en: 'Touch HUD' },
+    touchHudAuto: { zhHK: '自動', en: 'Auto' },
+    touchHudShow: { zhHK: '顯示', en: 'Show' },
+    touchHudHide: { zhHK: '隱藏', en: 'Hide' },
+    transmissionAuto: { zhHK: '自動波', en: 'Auto' },
+    transmissionManual: { zhHK: '棍波', en: 'Manual' },
+    turningCircle: { zhHK: '迴轉直徑', en: 'Turning Circle' },
+  },
+  portraitGuard: {
+    title: { zhHK: '請橫向握持手機', en: 'Rotate to Landscape' },
+    subtitle: {
+      zhHK: '打橫部手機嚟揸，三塊駕駛鏡同車位白線都會睇得清清楚楚，操作順手啲！',
+      en: 'Rotate your phone to landscape for a clear view of all three mirrors, bay markings, and comfortable controls.',
+    },
+    dragTip: {
+      zhHK: '喺畫面左右拖動可以望實物 3D 側鏡同盲點，唔使靠按鈕㗎！',
+      en: 'Drag left or right on the cockpit view to look directly at the real 3D side mirrors and blind spots.',
+    },
+    continuePortrait: { zhHK: '繼續直向模式', en: 'Continue in Portrait' },
+  },
+  desktopHud: {
+    dragKey: { zhHK: '拖動', en: 'Drag' },
+    dragLook: { zhHK: '望鏡', en: 'Look' },
+    gasBrake: { zhHK: '油門／腳掣', en: 'Gas / Brake' },
+    steer: { zhHK: '扭軚', en: 'Steer' },
+    handbrakeShort: { zhHK: '手掣', en: 'HB' },
+    gearShort: { zhHK: '波檔', en: 'Gear' },
+    clutchShort: { zhHK: '極力子', en: 'Clutch' },
+    glanceShort: { zhHK: '盲點', en: 'Glance' },
+    signalShort: { zhHK: '打燈', en: 'Signal' },
+    biteZoneShort: { zhHK: '咬合點', en: 'Bite' },
+  },
+  coachSteps: {
+    parkReleaseHb: {
+      zhHK: '先鬆手掣 → 入 R 波 → 打左燈 → 喺畫面拖左望左鏡！',
+      en: 'Release HB → Shift R → Signal left → Drag left to check left mirror',
+    },
+    parkShiftR: {
+      zhHK: '入 R 波準備倒車，記得打左燈先至郁車！',
+      en: 'Shift into R to reverse and engage your left turn signal before moving',
+    },
+    parkSignalLeft: {
+      zhHK: '打左燈 → 喺畫面拖左望實物左鏡同白線！',
+      en: 'Signal left → Drag the cockpit view left to watch the 3D wing mirror & bay line',
+    },
+    parkReverseSteady: {
+      zhHK: '慢踩油門倒車，喺畫面拖左望左鏡對準白線，一次過泊好佢！',
+      en: 'Feather throttle slowly, drag left to track the white line, and park in one attempt',
+    },
+    threePointReleaseHb: {
+      zhHK: '先鬆手掣 → 入行車波 → 打右燈 → 喺畫面拖動望清左右盲點！',
+      en: 'Release HB → Engage drive gear → Signal right → Drag view to check blind spots',
+    },
+    threePointForward: {
+      zhHK: '窄路掉頭用三手軚（兩前一後），每次轉向前都係要先打燈同望盲點！',
+      en: 'Use a 3-point turn (2 forward, 1 reverse) — signal and check blind spots before each turn',
+    },
+    threePointReverse: {
+      zhHK: '倒後嗰陣望清後面圍欄同石壆，千祈唔好原地扭死軚！',
+      en: 'Watch the rear railings and kerb while reversing — avoid dry steering while stopped',
+    },
+    slopeManualHb: {
+      zhHK: '入 1 波 → 慢放極力子去到咬合點（0.25–0.65）→ 輕加油先至鬆手掣！',
+      en: 'Shift 1st → Ease clutch into bite zone (0.25–0.65) → Light gas, then release HB',
+    },
+    slopeManualDrive: {
+      zhHK: '穩住極力子同油門上斜，千祈唔好溜後超過半米！',
+      en: 'Hold steady clutch and throttle up the 15% slope — keep rollback under 0.5 m',
+    },
+    slopeAutoHb: {
+      zhHK: '入 D 波 → 輕踩油門感覺架車拉緊 → 先至鬆手掣慢慢上斜！',
+      en: 'Shift D → Light throttle until the car holds → Release HB smoothly up the slope',
+    },
+    slopeAutoDrive: {
+      zhHK: '平穩踩油門上斜，千祈唔好溜後超過半米！',
+      en: 'Apply steady throttle up the 15% slope — avoid rolling back past 0.5 m',
+    },
+    freeYardHb: {
+      zhHK: '鬆手掣 → 入波起步 → 喺畫面左右拖動可以望左鏡同右鏡！',
+      en: 'Release HB → Select gear → Drag left/right on the view to check side mirrors',
+    },
+    freeYardDrive: {
+      zhHK: '慢慢熟習軚盤同腳掣手感，或者開設定揀個乙部項目嚟特訓！',
+      en: 'Get comfortable with steering & pedals, or open Setup (⚙) to pick a Part B drill',
+    },
+    completedStep: {
+      zhHK: '今個項目完成咗喇！可以開黃紙睇報告，或者試下個項目。',
+      en: 'Drill complete! Open Yellow Sheet to review or jump straight to the next station.',
+    },
   },
   examModes: {
     guided: { zhHK: '教學模式', en: 'Guided Lessons' },
@@ -203,6 +314,10 @@ export const HK_UI_DICTIONARY = {
       zhHK: '部份及格成績已獲保留，下次只須重考不及格部份。',
       en: 'The result for the passed part is retained; only the failed part needs to be retaken.',
     },
+    instructorTipBadge: { zhHK: '師傅貼士', en: 'Instructor Tip' },
+    instructorSummaryTitle: { zhHK: '師傅重點提點', en: 'Key Instructor Tips' },
+    nextStationPrefix: { zhHK: '下一項目', en: 'Next' },
+    nextStationBtn: { zhHK: '下一項目 →', en: 'Next Station →' },
   },
   faultSections: {
     part_b_parking: { zhHK: '倒後及泊車控制操作', en: 'Reversing and Parking Manoeuvres' },
